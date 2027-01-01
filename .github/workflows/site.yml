@@ -1,0 +1,73 @@
+# Checks the site for every pull request. After every merge, and once a day for the new numbers of the GitHub year, it
+# publishes the folder site/ on GitHub Pages. The repo is public, so this costs nothing, and nothing here needs a secret.
+#
+# Pages must be on in the repo's settings, with GitHub Actions as its source: Settings > Pages > Build and deployment.
+name: Site
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 6 * * *" # not on the hour, when GitHub is busiest
+      timezone: Asia/Taipei
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run. On main, one run waits for the other.
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GH_TOKEN: ${{ github.token }} # for gh, which asks for the year and for the names of the public repos
+
+jobs:
+  check:
+    # The daily run brings new numbers and nothing else. A link that died overnight mustn't keep them back.
+    if: ${{ github.event_name != 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the check also reads the commit messages
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/activity.mjs
+      - run: node check.mjs --pictures
+      # How the page looks on Linux, to see why a check failed.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: screenshots
+          retention-days: 7
+
+  publish:
+    needs: check
+    if: ${{ !cancelled() && contains(fromJSON('["success", "skipped"]'), needs.check.result) && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/activity.mjs
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v5
