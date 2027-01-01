@@ -1,0 +1,203 @@
+<!doctype html>
+<!-- Every text stands here twice: .zh and, right after it, .en. The script only says which of the two shows. -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>waweiwoowu</title>
+<meta name="description" content="我替自己和朋友寫程式：桌遊夜、出遊日，還有 K-pop。Software for my friends and me: for game nights, days out, and K-pop.">
+<meta property="og:title" content="waweiwoowu">
+<meta property="og:description" content="我替自己和朋友寫程式：桌遊夜、出遊日，還有 K-pop。Software for my friends and me: for game nights, days out, and K-pop.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://waweiwoowu.github.io/">
+<link rel="canonical" href="https://waweiwoowu.github.io/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="switches">
+    <button type="button" id="language"><span class="zh" lang="en">English</span><span class="en" lang="zh-Hant-TW">中文</span></button>
+    <button type="button" id="night" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g class="if-day"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g><path class="if-night" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      <span class="unseen"><span class="zh">夜晚</span><span class="en">Night</span></span>
+    </button>
+  </div>
+  <h1>
+    <span class="unseen">waweiwoowu</span>
+    <svg class="name" viewBox="-7 0 814 98" aria-hidden="true">
+      <path class="moon" d="M597 41A20 20 0 1 0 609 66A16 16 0 0 1 597 41z"/>
+      <circle class="sun" cx="512" cy="60" r="30"/>
+      <path d="M0 30 19 90 38 44 57 90 76 30M156 30V90M96 60a30 30 0 1 0 60 0 30 30 0 1 0-60 0M180 30l19 60 19-46 19 46 19-60M276 60h60A30 30 0 1 0 329 79.3M362 30V90M386 30l19 60 19-46 19 46 19-60M560 60a30 30 0 1 0 60 0 30 30 0 1 0-60 0M640 30l19 60 19-46 19 46 19-60M740 30V60a30 30 0 0 0 60 0V30M800 30V90"/>
+      <circle class="dot" cx="362" cy="9" r="7.5"/>
+    </svg>
+  </h1>
+  <p class="me"><span class="zh">我替自己和朋友寫程式：桌遊夜、出遊日，還有 K-pop。</span><span class="en">I write software for my friends and me: for game nights, days out, and K-pop.</span></p>
+  <p class="hint"><span class="zh">這裡有五張牌。點一下翻面，看我為什麼做、難在哪。</span><span class="en">Here are five cards. Flip one to see why I made it, and what was hard.</span></p>
+</header>
+
+<main>
+<section aria-labelledby="work">
+<h2 id="work" class="unseen"><span class="zh">作品</span><span class="en">Work</span></h2>
+<ul class="cards">
+
+<li class="card blue" id="boardless">
+  <button type="button" class="turn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3.5 3.5 7.5l4 4M3.5 7.5H15a5.75 5.75 0 0 1 0 11.5H8"/></svg><span class="zh">翻面</span><span class="en">Flip</span><span class="unseen"> Boardless</span></button>
+  <div class="sides">
+    <div class="front">
+      <img src="pictures/boardless.svg" alt="" width="600" height="960">
+      <p class="rank" aria-hidden="true">1</p>
+      <p class="state"><span class="zh">公開</span><span class="en">Open source</span></p>
+      <div class="title">
+        <h3>Boardless</h3>
+        <p><span class="zh">免帶桌遊，拿手機就能玩。機器人當主持人。</span><span class="en">Board games on your phones. The bot is the host.</span></p>
+      </div>
+    </div>
+    <div class="back">
+      <div class="top"><h3>Boardless</h3><p class="with">TypeScript · SQLite · Docker</p></div>
+      <p><span class="zh">帶你和朋友玩阿瓦隆、狼人殺和誰是臥底的 Telegram 機器人。發身分、守秘密、跑夜晚、算票，都交給它。線上人不夠時，還能請 AI 補位。</span><span class="en">A Telegram bot for Avalon, Werewolf and Who’s the Spy. It deals the roles, keeps the secrets, and runs the nights and the votes. Online, AI players can fill empty seats.</span></p>
+      <dl>
+        <dt><span class="zh">為什麼做</span><span class="en">Why</span></dt>
+        <dd><span class="zh">不用有人帶桌遊，也不用有人犧牲自己當主持人。</span><span class="en">So that nobody has to bring the game, and nobody has to sit out to run it.</span></dd>
+        <dt><span class="zh">難在哪</span><span class="en">What was hard</span></dt>
+        <dd><span class="zh">守住秘密。每個畫面只用那個座位看得到的資料來畫。測試會自己亂玩一局又一局，檢查有沒有人看到不該看的。</span><span class="en">Keeping secrets. Each screen is drawn only from what that seat may see, and the tests play random games to check that nobody sees more.</span></dd>
+      </dl>
+      <p class="links"><a href="https://github.com/waweiwoowu/boardless-bot"><span class="zh">看程式碼</span><span class="en">See the code</span></a></p>
+    </div>
+  </div>
+</li>
+
+<li class="card green" id="adventopia">
+  <button type="button" class="turn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3.5 3.5 7.5l4 4M3.5 7.5H15a5.75 5.75 0 0 1 0 11.5H8"/></svg><span class="zh">翻面</span><span class="en">Flip</span><span class="unseen"> Adventopia</span></button>
+  <div class="sides">
+    <div class="front">
+      <img src="pictures/adventopia.svg" alt="" width="600" height="960">
+      <p class="rank" aria-hidden="true">2</p>
+      <p class="state"><span class="zh">公開</span><span class="en">Open source</span></p>
+      <div class="title">
+        <h3>Adventopia</h3>
+        <p><span class="zh">放假想出門？讓機器人抽一個地方。</span><span class="en">A day off and no plan? Let chance pick a place.</span></p>
+      </div>
+    </div>
+    <div class="back">
+      <div class="top"><h3>Adventopia</h3><p class="with">Python · SQLite · OpenStreetMap</p></div>
+      <p><span class="zh">替你抽一個大台北的捷運站、一座郊山，或不趕時間的半日遊的 Telegram 機器人。每座山都有一張用開放資料畫的路線圖，沒訊號也能看。</span><span class="en">A Telegram bot that draws a metro station, a hike or half a day out around Taipei. Each hike has its own map, made from open data, which also works without signal.</span></p>
+      <dl>
+        <dt><span class="zh">為什麼做</span><span class="en">Why</span></dt>
+        <dd><span class="zh">我和朋友放假想出門，缺的只是一個點子。</span><span class="en">On a day off, my friends and I want to go out. All we need is an idea.</span></dd>
+        <dt><span class="zh">難在哪</span><span class="en">What was hard</span></dt>
+        <dd><span class="zh">直線距離會騙人：有個地方只差 87 公尺，走路卻要 33 分鐘。所以每段路都照真的能走的路線算。查不到天氣預報時，它也不會叫你上山。</span><span class="en">Straight lines mislead: one place was 87 m away, and a 33-minute walk. So every walk is measured along real paths. And without a weather forecast, it sends nobody up a hill.</span></dd>
+      </dl>
+      <p class="links"><a href="https://github.com/waweiwoowu/adventopia"><span class="zh">看程式碼</span><span class="en">See the code</span></a></p>
+    </div>
+  </div>
+</li>
+
+<li class="card pink" id="kpop-galaxy">
+  <button type="button" class="turn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3.5 3.5 7.5l4 4M3.5 7.5H15a5.75 5.75 0 0 1 0 11.5H8"/></svg><span class="zh">翻面</span><span class="en">Flip</span><span class="unseen"> kpop-galaxy</span></button>
+  <div class="sides">
+    <div class="front">
+      <img src="pictures/kpop-galaxy.svg" alt="" width="600" height="960">
+      <p class="rank" aria-hidden="true">3</p>
+      <p class="state"><span class="zh">自己用</span><span class="en">Private</span></p>
+      <div class="title">
+        <h3>kpop-galaxy</h3>
+        <p><span class="zh">一個人的 K-pop 小宇宙。</span><span class="en">A K-pop galaxy for one.</span></p>
+      </div>
+    </div>
+    <div class="back">
+      <div class="top"><h3>kpop-galaxy</h3><p class="with">Python · SQLite · Telegram</p></div>
+      <p><span class="zh">每位偶像是一顆星，每個團體是一片星雲。它知道我還缺哪些歌，幫音樂檔補好標籤、歸好檔，再陪我練琴、看懂韓文歌詞。</span><span class="en">Every idol is a star, every group a nebula. It knows which songs I don’t have yet, tags and files the ones I do, and helps me practice the piano and understand the Korean.</span></p>
+      <dl>
+        <dt><span class="zh">為什麼做</span><span class="en">Why</span></dt>
+        <dd><span class="zh">喜歡的團體，一首歌都不想漏掉。還想彈，想跟著唱，也想知道在唱什麼。</span><span class="en">I don’t want to miss a song by a group I like. And I want to play it, sing along, and know what it says.</span></dd>
+        <dt><span class="zh">難在哪</span><span class="en">What was hard</span></dt>
+        <dd><span class="zh">韓文怎麼寫，不等於怎麼唱：<span lang="ko">있는</span> 唱起來是 <span lang="ko">인는</span>。它照發音規則標出每一行的唸法，還會說為什麼。拿字典裡 35,000 個詞形來對，100 個對 99 個。</span><span class="en">Korean isn’t sung as it’s spelled: <span lang="ko">있는</span> sounds like <span lang="ko">인는</span>. It works out each line by the rules of pronunciation, and says why. Against 35,000 word forms in a dictionary, it gets 99 in 100 right.</span></dd>
+      </dl>
+      <p class="links"><span class="zh">程式碼沒有公開</span><span class="en">The code isn’t public</span></p>
+    </div>
+  </div>
+</li>
+
+<li class="card amber" id="downloaders">
+  <button type="button" class="turn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3.5 3.5 7.5l4 4M3.5 7.5H15a5.75 5.75 0 0 1 0 11.5H8"/></svg><span class="zh">翻面</span><span class="en">Flip</span><span class="unseen"><span class="zh"> 兩個下載器</span><span class="en"> Two downloaders</span></span></button>
+  <div class="sides">
+    <div class="front">
+      <img src="pictures/downloaders.svg" alt="" width="600" height="960">
+      <p class="rank" aria-hidden="true">4</p>
+      <p class="state"><span class="zh">一個公開</span><span class="en">One is open source</span></p>
+      <div class="title">
+        <h3><span class="zh">兩個下載器</span><span class="en">Two downloaders</span></h3>
+        <p><span class="zh">貼上連結，影片和音樂就存下來。</span><span class="en">Paste a link, and keep the video or the song.</span></p>
+      </div>
+    </div>
+    <div class="back">
+      <div class="top"><h3><span class="zh">兩個下載器</span><span class="en">Two downloaders</span></h3><p class="with">Python · yt-dlp · FFmpeg · React</p></div>
+      <p><span class="zh">YouTube Media Downloader 是桌面程式，把影片存成 MP4、MP3 或 WAV。接手的 media-fetcher 是跑在我電腦上的服務，也存 Instagram 和 Threads 的公開貼文。</span><span class="en">YouTube Media Downloader is a desktop app that saves videos as MP4, MP3 or WAV. Its successor, media-fetcher, is a service on my PC that also saves public posts from Instagram and Threads.</span></p>
+      <dl>
+        <dt><span class="zh">為什麼做</span><span class="en">Why</span></dt>
+        <dd><span class="zh">第一個給人用：打開視窗，貼上連結。後來我想讓其他程式和 AI agent 也能開口要檔案，就有了第二個。</span><span class="en">The first is for people: open the window, paste a link. Then I wanted my other programs and AI agents to ask for files too. That’s the second.</span></dd>
+        <dt><span class="zh">難在哪</span><span class="en">What was hard</span></dt>
+        <dd><span class="zh">YouTube 一改，下載就會壞。所以兩個都能只換下載引擎，不必等新版。</span><span class="en">When YouTube changes, downloads break. So both can update just their download engine, without waiting for a new version.</span></dd>
+      </dl>
+      <p class="links"><a href="https://github.com/waweiwoowu/youtube-media-downloader"><span class="zh">看第一個的程式碼</span><span class="en">See the first one’s code</span></a></p>
+    </div>
+  </div>
+</li>
+
+<li class="card white" id="hanabi">
+  <button type="button" class="turn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3.5 3.5 7.5l4 4M3.5 7.5H15a5.75 5.75 0 0 1 0 11.5H8"/></svg><span class="zh">翻面</span><span class="en">Flip</span><span class="unseen"><span class="zh"> 花火攻略</span><span class="en"> Hanabi guides</span></span></button>
+  <div class="sides">
+    <div class="front">
+      <img src="pictures/hanabi.svg" alt="" width="600" height="960">
+      <p class="rank" aria-hidden="true">5</p>
+      <p class="state"><span class="zh">公開</span><span class="en">Open to read</span></p>
+      <div class="title">
+        <h3><span class="zh">花火攻略</span><span class="en">Hanabi guides</span></h3>
+        <p><span class="zh">看得到大家的牌，就是看不到自己的。</span><span class="en">You see everyone’s cards but your own.</span></p>
+      </div>
+    </div>
+    <div class="back">
+      <div class="top"><h3><span class="zh">花火攻略</span><span class="en">Hanabi guides</span></h3><p class="with">Markdown</p></div>
+      <p><span class="zh">合作紙牌遊戲《花火》的打法，2020 年開始寫，有些章節出自其他玩家。一套是四到六人的進階「猜帽子」，一套是兩人局衝滿分的攻略。</span><span class="en">Ways to play the cooperative card game Hanabi, begun in 2020, with chapters by other players too: advanced hat guessing for four to six, and a hunt for perfect scores for two.</span></p>
+      <dl>
+        <dt><span class="zh">為什麼寫</span><span class="en">Why</span></dt>
+        <dd><span class="zh">我打了四千多場兩人局，看到很多人卡關，就把學到的寫下來。</span><span class="en">After more than 4,000 games for two, I saw that many players struggle. So I wrote down what I had learned.</span></dd>
+        <dt><span class="zh">難在哪</span><span class="en">What was hard</span></dt>
+        <dd><span class="zh">一個提示，要讓每個人都知道自己該做什麼。做法是把大家的動作換成數字加起來：每個人減掉自己看得到的，剩下的就是自己的。</span><span class="en">One clue has to tell every player what to do. The trick is to turn each move into a number and add them up: everybody subtracts what they can see, and what’s left is their own.</span></dd>
+      </dl>
+      <p class="links"><a href="https://github.com/waweiwoowu/hanabi-iamjeff"><span class="zh">看攻略（英文）</span><span class="en">Read the guides</span></a></p>
+    </div>
+  </div>
+</li>
+
+</ul>
+</section>
+
+<section class="year" aria-labelledby="year">
+  <h2 id="year"><span class="zh">我的 GitHub 一年</span><span class="en">My year on GitHub</span></h2>
+  <div id="numbers" hidden>
+    <p class="total"><strong data-fill="total"></strong> <span class="zh">次貢獻</span><span class="en">contributions</span></p>
+    <p class="until"><span class="zh">到 <span data-fill="until-zh"></span>為止的一年，每天更新。</span><span class="en">The year up to <span data-fill="until-en"></span>. Updated daily.</span> <span id="private" hidden><span class="zh">沒公開的專案也算次數，但不列名字。</span><span class="en">Private projects count too, but stay unnamed.</span></span></p>
+    <div class="map">
+      <div class="weeks" role="img" aria-labelledby="year"></div>
+      <p class="tip" hidden><strong data-fill="day-count"></strong> <span class="zh">次，<span data-fill="day-zh"></span></span><span class="en">on <span data-fill="day-en"></span></span></p>
+    </div>
+    <p class="steps"><span class="zh">一天幾次</span><span class="en">Per day</span> <span><i data-step="0"></i>0</span> <span><i data-step="1"></i>1–9</span> <span><i data-step="2"></i>10–29</span> <span><i data-step="3"></i>30–99</span> <span><i data-step="4"></i>100+</span></p>
+    <details><summary><span class="zh">看每一天的數字</span><span class="en">See the number of each day</span></summary><div class="scroll" tabindex="0"><table></table></div></details>
+  </div>
+  <p id="no-numbers"><span class="zh">現在讀不到數字。</span><span class="en">The numbers can’t be read right now.</span></p>
+  <p class="links"><a href="https://github.com/waweiwoowu"><span class="zh">到 GitHub 看</span><span class="en">See it on GitHub</span></a></p>
+</section>
+</main>
+
+<footer>
+  <p><span class="zh">卡片的樣子，靈感來自朋友 <a href="https://chouyangen.github.io/">Chou YangEn 的網站</a>。謝謝你！</span><span class="en">The cards were inspired by <a href="https://chouyangen.github.io/">the site of a friend, Chou YangEn</a>. Thank you!</span></p>
+  <p><a href="https://github.com/waweiwoowu/waweiwoowu.github.io"><span class="zh">這個網站的程式碼</span><span class="en">The code of this site</span></a></p>
+</footer>
+
+</body>
+</html>
