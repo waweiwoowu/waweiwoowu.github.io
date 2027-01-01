@@ -1,0 +1,5 @@
+# The GitHub year, which scripts/activity.mjs fetches: GitHub makes it new for each publishing
+/site/activity.json
+
+# What check.mjs saw, for a look by eye
+/screenshots/
