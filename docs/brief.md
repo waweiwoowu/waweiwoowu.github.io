@@ -40,7 +40,7 @@ Chinese first, English with a switch. Day and night.
 ## Unknown
 
 None left. Tested on 2027-01-01: all three of Boardless's games run in a browser, without the bot. 260 whole games ended
-as they should, from 190 kB of code.
+as they should, and the code is 190 kB zipped.
 
 ## Decided for you
 
