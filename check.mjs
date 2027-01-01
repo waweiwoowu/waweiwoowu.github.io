@@ -63,12 +63,12 @@ const faintest = (inside) => {
 /** Opens the page. Whatever goes wrong in it, or any question to another server, is a problem of the check. */
 async function visit(problem, size, address = '') {
   const page = await browser.newPage(size);
-  await page.open(server.url + address);
-  if (size.scripts !== false) await page.run(drawn);
   page.leave = () => {
     page.problems.forEach((text) => problem(`in the browser: ${text}`));
     page.asked.filter((url) => !url.startsWith(server.url) && !url.startsWith('data:')).forEach((url) => problem(`the page asked another server: ${url}`));
   };
+  await page.open(server.url + address);
+  if (size.scripts !== false) await page.run(drawn).catch((error) => { page.leave(); throw error; });
   return page;
 }
 
