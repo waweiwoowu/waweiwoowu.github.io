@@ -40,11 +40,23 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     show(false);
     card.addEventListener('click', (event) => {
-      // Following a link or selecting a text isn't turning.
-      if (event.target.closest('a') || (!event.target.closest('button') && String(getSelection()))) return;
+      // Following a link, selecting a text or wanting to play isn't turning.
+      if (event.target.closest('a, .play') || (!event.target.closest('button') && String(getSelection()))) return;
       show(!card.classList.contains('turned'));
     });
   }
+
+  // The game is fetched only for whoever wants to play. Closing its window stops it until the window is open again.
+  const round = document.getElementById('round');
+  let game;
+  const play = (work) => game.then(work, () => { document.getElementById('no-round').hidden = false; });
+  document.getElementById('play').addEventListener('click', () => {
+    round.showModal();
+    game ??= import('./round.js');
+    play(({open}) => open());
+  });
+  document.getElementById('start').addEventListener('click', () => play(({start}) => start()));
+  document.getElementById('close').addEventListener('click', () => round.close());
 
   fetch('activity.json').then((answer) => (answer.ok ? answer.json() : Promise.reject(new Error(answer.status)))).then(drawYear).catch(() => { /* The page says that there are no numbers. */ });
 });

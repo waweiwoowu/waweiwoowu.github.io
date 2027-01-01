@@ -1,2 +1,5 @@
 # LF everywhere, whatever core.autocrlf says: GitHub's runners and Pages are Linux.
 * text=auto eol=lf
+
+# Made by scripts/boardless.mjs. GitHub folds it up in a pull request, and doesn't count it as code of this repo.
+/site/avalon.js linguist-generated

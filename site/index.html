@@ -36,7 +36,7 @@
     </svg>
   </h1>
   <p class="me"><span class="zh">我替自己和朋友寫程式：桌遊夜、出遊日，還有 K-pop。</span><span class="en">I write software for my friends and me: for game nights, days out, and K-pop.</span></p>
-  <p class="hint"><span class="zh">這裡有五張牌。點一下翻面，看我為什麼做、難在哪。</span><span class="en">Here are five cards. Flip one to see why I made it, and what was hard.</span></p>
+  <p class="hint"><span class="zh">這裡有五張牌。點一下翻面，看我為什麼做、難在哪。第一張現在就能玩。</span><span class="en">Here are five cards. Flip one to see why I made it, and what was hard. The first one you can play right here.</span></p>
 </header>
 
 <main>
@@ -45,6 +45,7 @@
 <ul class="cards">
 
 <li class="card blue" id="boardless">
+  <button type="button" class="play" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span class="zh">玩一局</span><span class="en">Play</span><span class="unseen"><span class="zh">阿瓦隆</span><span class="en"> a round of Avalon</span></span></button>
   <button type="button" class="turn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3.5 3.5 7.5l4 4M3.5 7.5H15a5.75 5.75 0 0 1 0 11.5H8"/></svg><span class="zh">翻面</span><span class="en">Flip</span><span class="unseen"> Boardless</span></button>
   <div class="sides">
     <div class="front">
@@ -198,6 +199,32 @@
   <p><span class="zh">卡片的樣子，靈感來自朋友 <a href="https://chouyangen.github.io/">Chou YangEn 的網站</a>。謝謝你！</span><span class="en">The cards were inspired by <a href="https://chouyangen.github.io/">the site of a friend, Chou YangEn</a>. Thank you!</span></p>
   <p><a href="https://github.com/waweiwoowu/waweiwoowu.github.io"><span class="zh">這個網站的程式碼</span><span class="en">The code of this site</span></a></p>
 </footer>
+
+<dialog class="round blue" id="round" aria-labelledby="round-name">
+  <div class="head">
+    <h2 id="round-name"><span class="zh">阿瓦隆</span><span class="en">Avalon</span></h2>
+    <p><span class="zh">你和四位電腦玩家</span><span class="en">You and four computer players</span></p>
+    <button type="button" class="close" id="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="unseen"><span class="zh">關閉</span><span class="en">Close</span></span></button>
+  </div>
+  <div class="chat">
+    <div class="bubble how">
+      <h3><span class="zh">怎麼玩</span><span class="en">How it works</span></h3>
+      <ul>
+        <li><span class="zh">五個人：三位正義方，兩位邪惡方。只有梅林和邪惡方知道是哪兩位。</span><span class="en">Three of the five are good, two are evil. Only Merlin and the evil ones know which two.</span></li>
+        <li><span class="zh">每一輪，隊長選兩或三個人出任務，大家投票決定派不派這隊。</span><span class="en">Each round, the leader picks two or three players for a quest, and everybody votes on that team.</span></li>
+        <li><span class="zh">隊員各出一張牌，沒人知道哪張是誰的。只要一張失敗，任務就失敗。</span><span class="en">Each one on the team plays a card, and nobody learns whose is whose. One Fail, and the quest fails.</span></li>
+        <li><span class="zh">三個任務失敗，邪惡方贏。三個任務成功，正義方贏，除非刺客猜中誰是梅林。</span><span class="en">Three failed quests, and evil wins. Three successes, and good wins, unless the Assassin guesses who Merlin is.</span></li>
+        <li><span class="zh">同一輪五隊都被否決，邪惡方也贏。</span><span class="en">Five teams rejected in one round, and evil wins too.</span></li>
+        <li><span class="zh">「任務 ✅ ⏳ 2 3 3」是說：第一個成功，正在第二個，後面三個各要 2、3、3 個人。</span><span class="en">“Quests ✅ ⏳ 2 3 3” means: the first one succeeded, the second is on, and the other three take 2, 3 and 3 players.</span></li>
+      </ul>
+      <p class="small"><span class="zh">規則和畫面，就是 Boardless 在 Telegram 裡的樣子。電腦玩家和它的 AI 用同一套算法，只是不會聊天。</span><span class="en">The rules and the screens are Boardless’s own, as in Telegram. The computer players decide the way its AI players do, but don’t talk.</span></p>
+      <p class="small"><span class="zh">《阿瓦隆》由 Don Eskridge 設計，Indie Boards &amp; Cards 出版。這裡和他們沒有關係。</span><span class="en"><i>The Resistance: Avalon</i> was designed by Don Eskridge and is published by Indie Boards &amp; Cards, who have no part in this.</span></p>
+    </div>
+    <div class="bubble message" hidden><p class="asks" role="status" tabindex="-1" autofocus></p><div class="text"></div><p class="foot"></p></div>
+    <p class="bubble" id="no-round" role="alert" hidden><span class="zh">遊戲沒載入成功。請重新整理網頁再試一次。</span><span class="en">The game didn’t load. Please reload the page and try again.</span></p>
+    <div class="options"><div><button type="button" class="go" id="start" autofocus><span class="zh">▶️ 開始</span><span class="en">▶️ Start</span></button></div></div>
+  </div>
+</dialog>
 
 </body>
 </html>
