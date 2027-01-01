@@ -1,13 +1,15 @@
 // The one command that proves the site: node check.mjs
 //
-// It opens the page in the Chrome or Edge of this PC and uses it as people do, with a mouse, a finger and a keyboard. It
-// also tries every link, and looks for names that must not be in this repo. With --pictures it also takes pictures of the
-// page, into screenshots/.
+// It opens the page in the Chrome or Edge of this PC and uses it as people do, with a mouse, a finger and a keyboard, and
+// plays whole rounds of Avalon. It also tries every link, and looks for names that must not be in this repo. With
+// --pictures it also takes pictures of the page, into screenshots/.
 import {execFile} from 'node:child_process';
 import {existsSync, mkdirSync, readFileSync} from 'node:fs';
 import {promisify} from 'node:util';
 import {startBrowser} from './scripts/browser.mjs';
+import {dealing, play} from './scripts/play.mjs';
 import {serve} from './scripts/serve.mjs';
+import {newTable, screen} from './site/table.js';
 
 process.chdir(import.meta.dirname);
 
@@ -15,6 +17,8 @@ process.chdir(import.meta.dirname);
 const NAMED = ['waweiwoowu.github.io', 'boardless-bot', 'adventopia', 'kpop-galaxy', 'youtube-media-downloader', 'media-fetcher', 'hanabi-iamjeff'];
 const PC = {width: 1280, height: 900};
 const PHONE = {width: 360, height: 740, touch: true};
+/** Each visitor has the font of their own system. This is about as wide as they get. */
+const WIDE = 'Verdana, "DejaVu Sans"';
 
 const ask = async (program, ...words) => (await promisify(execFile)(program, words, {encoding: 'utf8', maxBuffer: 1 << 26})).stdout;
 if (!existsSync('site/activity.json')) await import('./scripts/activity.mjs');
@@ -37,6 +41,24 @@ const still = async () => {
   await Promise.all(document.getAnimations().map((one) => one.finished.catch(() => {})));
 };
 const turnAll = () => document.querySelectorAll('.turn').forEach((button) => button.click());
+/** The text in an element that stands out least from what is behind it. */
+const faintest = (inside) => {
+  const parts = (color) => color.match(/[\d.]+/g).map(Number);
+  const light = (color) => { const [r, g, b] = parts(color).map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  let lowest = {ratio: 99};
+  const walk = document.createTreeWalker(document.querySelector(inside), NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const one = walk.currentNode.parentElement;
+    // On a picture there is no one color to compare with. Those texts are white on a dark veil.
+    if (!walk.currentNode.data.trim() || !one.checkVisibility() || one.closest('.front, .top, .head, .unseen')) continue;
+    let under = one;
+    while (under && (parts(getComputedStyle(under).backgroundColor)[3] ?? 1) === 0) under = under.parentElement;
+    const [a, b] = [light(getComputedStyle(one).color), light(getComputedStyle(under ?? document.body).backgroundColor)].sort((x, y) => y - x);
+    const ratio = (a + 0.05) / (b + 0.05);
+    if (ratio < lowest.ratio) lowest = {ratio, text: walk.currentNode.data.trim()};
+  }
+  return lowest;
+};
 
 /** Opens the page. Whatever goes wrong in it, or any question to another server, is a problem of the check. */
 async function visit(problem, size, address = '') {
@@ -101,7 +123,7 @@ const checks = {
     const plain = (text) => text.toLowerCase().replace(/[-_\s]+/g, '');
     for (const [place, text] of [...files.map(([file, text]) => [file, `${file}\n${text}`]), ['a commit message', messages], ['a branch', branches]]) {
       for (const {name} of others) if (plain(text).includes(plain(name))) problem(`${place} names ${name}`);
-      for (const [address] of text.matchAll(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)) if (!/noreply/.test(address)) problem(`${place} has an e-mail address`);
+      for (const [address] of text.matchAll(/[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}/gi)) if (!/noreply/.test(address)) problem(`${place} has an e-mail address`);
     }
     if (people.split('\n').some((address) => address && !/noreply/.test(address))) problem('a commit has an e-mail address that is not GitHub\'s no-reply one');
     // No numbers here: this line goes into public logs.
@@ -116,7 +138,7 @@ const checks = {
     const at = () => page.run(() => {
       const one = document.activeElement;
       const card = one.closest('.card');
-      return {card: card?.id, button: one.matches('.turn'), back: Boolean(one.closest('.back')), turned: Boolean(card?.matches('.turned')), link: Boolean(card?.querySelector('.back a'))};
+      return {card: card?.id, play: one.matches('.play'), button: one.matches('.turn'), back: Boolean(one.closest('.back')), turned: Boolean(card?.matches('.turned')), link: Boolean(card?.querySelector('.back a'))};
     });
     const cards = await page.run(() => [...document.querySelectorAll('.card')].map((card) => card.id));
     await page.press('Tab');
@@ -124,6 +146,10 @@ const checks = {
     for (const card of cards) {
       await page.press('Tab');
       let here = await at();
+      if (here.play) {
+        await page.press('Tab');
+        here = await at();
+      }
       if (here.card !== card || !here.button) { problem(`Tab went to ${JSON.stringify(here)} instead of the button of ${card}`); break; }
       await page.press('Enter');
       here = await at();
@@ -141,8 +167,7 @@ const checks = {
   },
 
   async 'nothing is cut off or covered'(problem) {
-    // Each visitor has the font of their own system. The second one here is about as wide as they get.
-    const looks = [320, 360, 768, 1280].flatMap((width) => ['zh', 'en'].flatMap((language) => ['', 'Verdana, "DejaVu Sans"'].map((font) => ({width, language, font}))));
+    const looks = [320, 360, 768, 1280].flatMap((width) => ['zh', 'en'].flatMap((language) => ['', WIDE].map((font) => ({width, language, font}))));
     await Promise.all(looks.map(async ({width, language, font}) => {
       const page = await visit(problem, {width, height: 800, calm: true}, `?lang=${language}`);
       await page.run((font) => { document.body.style.fontFamily = font; }, font);
@@ -155,7 +180,9 @@ const checks = {
           const face = card.querySelector(`.${side}`);
           if (face.scrollHeight > face.clientHeight + 1 || face.scrollWidth > face.clientWidth + 1) wrong.push(`${card.id}: its ${side} is cut off`);
           const texts = side === 'front' ? [...card.querySelectorAll('.title > *, .state, .rank')] : [...card.querySelectorAll('.back .links > *')];
-          for (const text of texts) if (meet(box(text), box(card.querySelector('.turn')))) wrong.push(`${card.id}: the button covers "${text.textContent.trim()}"`);
+          const buttons = [...card.querySelectorAll('.turn, .play')];
+          for (const text of texts) if (buttons.some((button) => meet(box(text), box(button)))) wrong.push(`${card.id}: a button covers "${text.textContent.trim()}"`);
+          if (buttons.length > 1 && meet(...buttons.map(box))) wrong.push(`${card.id}: its buttons cover each other`);
           if (side === 'front' && meet(box(card.querySelector('.title')), box(card.querySelector('.state')))) wrong.push(`${card.id}: the title runs into the label`);
         }
         return wrong;
@@ -171,25 +198,12 @@ const checks = {
   async 'the texts stand out, day and night'(problem) {
     const ratios = await Promise.all([false, true].map(async (dark) => {
       const page = await visit(problem, {...PC, calm: true, dark});
-      const [theme, lowest] = await page.run(() => {
-        document.querySelectorAll('.turn').forEach((button) => button.click());
+      await page.run(turnAll);
+      const theme = await page.run(() => {
         document.querySelector('details').open = true;
-        const parts = (color) => color.match(/[\d.]+/g).map(Number);
-        const light = (color) => { const [r, g, b] = parts(color).map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-        let lowest = {ratio: 99};
-        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        while (walk.nextNode()) {
-          const one = walk.currentNode.parentElement;
-          // On a picture there is no one color to compare with. Those texts are white on a dark veil.
-          if (!walk.currentNode.data.trim() || !one.checkVisibility() || one.closest('.front, .top, .unseen')) continue;
-          let under = one;
-          while (under && (parts(getComputedStyle(under).backgroundColor)[3] ?? 1) === 0) under = under.parentElement;
-          const [a, b] = [light(getComputedStyle(one).color), light(getComputedStyle(under ?? document.body).backgroundColor)].sort((x, y) => y - x);
-          const ratio = (a + 0.05) / (b + 0.05);
-          if (ratio < lowest.ratio) lowest = {ratio, text: walk.currentNode.data.trim()};
-        }
-        return [document.documentElement.dataset.theme, lowest];
+        return document.documentElement.dataset.theme;
       });
+      const lowest = await page.run(faintest, 'body');
       if (theme !== (dark ? 'night' : 'day')) problem(`a ${dark ? 'dark' : 'light'} system gets the page by ${theme}`);
       if (lowest.ratio < 4.5) problem(`by ${theme}, "${lowest.text}" has a contrast of only ${lowest.ratio.toFixed(2)}`);
       page.leave();
@@ -253,11 +267,76 @@ const checks = {
         if (!back.height || back.top < front.bottom) wrong.push(`${card.id}: its back can't be read`);
       }
       if (document.documentElement.scrollWidth > innerWidth) wrong.push('the page is too wide');
+      for (const one of document.querySelectorAll('.play, #round')) if (one.checkVisibility()) wrong.push(`what needs scripts is there: ${one.id}`);
       return wrong;
     });
     wrong.forEach(problem);
     page.leave();
     return 'both sides can be read';
+  },
+
+  async 'rounds of Avalon, played to the end'(problem) {
+    const rounds = [
+      {role: 'merlin', good: true, by: 'double clicks', size: PC, language: 'zh', other: 'en'},
+      {role: 'percival', good: true, by: 'double taps', size: {...PHONE, dark: true}, language: 'en'},
+      {role: 'servant', good: true, by: 'taps', size: {...PHONE, width: 320, height: 568}, language: 'zh', font: WIDE},
+      {role: 'servant', good: true, by: 'taps', size: {...PHONE, width: 740, height: 360}, language: 'en'},
+      {role: 'morgana', by: 'taps', size: {...PHONE, width: 320, height: 568}, language: 'en', font: WIDE},
+      {role: 'assassin', by: 'keys', size: {...PC, dark: true}, language: 'en'},
+    ];
+    const played = await Promise.all(rounds.map(async ({size, font, ...round}) => {
+      const report = (text) => problem(`as ${round.role}, by ${round.by}: ${text}`);
+      const page = await visit(report, {...size, calm: true, before: dealing(round.role)}, `?lang=${round.language}`);
+      if (font) await page.run((font) => { document.body.style.fontFamily = font; }, font);
+      const end = await play(page, {...round, report, faintest}).catch((error) => { report(error.message); });
+      page.leave();
+      return end;
+    }));
+    if (!played.some((end) => end?.paused)) problem('no round shows that the computer players go on when the window opens again');
+    return `${rounds.length} rounds, ${played.reduce((sum, end) => sum + (end?.presses ?? 0), 0)} presses, by mouse, finger and keyboard`;
+  },
+
+  async 'a game that doesn\'t load says so'(problem) {
+    const own = await serve();
+    const page = await browser.newPage({...PC, calm: true});
+    await page.open(own.url);
+    own.close();
+    const seen = await page.run(async () => {
+      document.getElementById('play').click();
+      for (let i = 0; i < 50 && document.getElementById('no-round').hidden; i++) await new Promise((resolve) => { setTimeout(resolve, 100); });
+      const {top, bottom} = document.getElementById('no-round').getBoundingClientRect();
+      const window = document.getElementById('round').getBoundingClientRect();
+      return {text: document.querySelector('#round .chat').innerText.trim(), inside: top >= window.top && bottom <= window.bottom};
+    });
+    if (!seen.text.startsWith('遊戲沒載入成功') || !seen.inside) problem(`without the game, the window says "${seen.text}"`);
+    return 'nothing else is in the window then';
+  },
+
+  async 'what Avalon says, and who wins'(problem) {
+    const rounds = 400;
+    const won = {good: 0, evil: 0};
+    const read = (table, page, language, peeking = false) => {
+      const {title = '', blocks = [], last = [], rows} = screen(table, {page, peeking}, language);
+      const text = [title, ...blocks.flat(), ...last, ...rows.flat().map(({label}) => label)].join('\n');
+      if (/undefined|null|NaN|\[object/.test(text)) problem(`a text with a hole: ${text}`);
+      if (/\p{Script=Han}/u.test(text) === (language === 'en')) problem(`not in ${language}: ${text}`);
+      // Who is who stays behind the button for it, until the Assassin looks for Merlin.
+      if (page !== 'role' && !peeking && !/^(assassin|over)$/.test(table.view().stage) && /梅林|派西維爾|忠臣|刺客|莫甘娜|Merlin|Percival|Servant|Assassin|Morgana/.test(text)) problem(`a role is there for all to see: ${text}`);
+    };
+    for (let i = 0; i < rounds; i++) {
+      const table = newTable(String(i));
+      for (const language of ['zh', 'en']) read(table, 'role', language);
+      for (let moves = 0; table.view().stage !== 'over'; moves++) {
+        for (const language of ['zh', 'en']) { read(table, 'game', language, moves % 2 === 1); read(table, 'record', language); }
+        // The visitor's seat plays by the same rules as the others here.
+        table.playFor(table.waitsFor() ?? 1);
+        if (moves > 300) return problem(`round ${i} never ends`);
+      }
+      for (const language of ['zh', 'en']) { read(table, 'game', language); read(table, 'review', language); }
+      won[table.view().winner]++;
+    }
+    if (Math.min(won.good, won.evil) < rounds * 0.35) problem(`of ${rounds} rounds, good won ${won.good} and evil ${won.evil}: the computer players don't play well`);
+    return `of ${rounds} rounds, good won ${won.good} and evil ${won.evil}`;
   },
 };
 
@@ -293,24 +372,30 @@ async function turnByHand(problem, size) {
   return `${cards.length} cards, there and back`;
 }
 
-async function takePictures() {
+/** Of both sides of the page, and of a round of Avalon at its first question. */
+async function takePictures(problem) {
   mkdirSync('screenshots', {recursive: true});
   await Promise.all([['pc', PC], ['phone', PHONE]].flatMap(([name, size]) => [['zh', false, false], ['en', true, true]].map(async ([language, dark, turned]) => {
-    const page = await visit(() => {}, {...size, calm: true, dark}, `?lang=${language}`);
+    const page = await visit(problem, {...size, calm: true, dark}, `?lang=${language}`);
     if (turned) await page.run(turnAll);
     await page.picture(`screenshots/${name}-${language}-${dark ? 'night' : 'day'}${turned ? '-turned' : ''}.png`);
+    const round = await visit(problem, {...size, calm: true, dark, before: dealing('percival')}, `?lang=${language}`);
+    await play(round, {by: size.touch ? 'taps' : 'clicks', good: true, language, report: problem, faintest, first: async () => {
+      await round.picture(`screenshots/${name}-${language}-${dark ? 'night' : 'day'}-avalon.png`, {x: 0, y: await round.run(() => scrollY), width: size.width, height: size.height});
+    }});
   })));
-  console.log('Pictures: screenshots/');
+  return 'in screenshots/';
 }
 
 let failures = 0;
-await Promise.all(Object.entries(checks).map(async ([name, work]) => {
+const run = async ([name, work]) => {
   const problems = [];
   const note = await work((text) => problems.push(text)).catch((error) => { problems.push(error.message); });
   failures += problems.length;
   console.log(problems.length ? `FAIL  ${name}\n${problems.map((text) => `        ${text}`).join('\n')}` : `ok    ${name}: ${note}`);
-}));
-if (process.argv.includes('--pictures')) await takePictures();
+};
+await Promise.all(Object.entries(checks).map(run));
+if (process.argv.includes('--pictures')) await run(['the pictures', takePictures]);
 await browser.close();
 server.close();
 console.log(failures ? `FAIL: ${failures} problem${failures > 1 ? 's' : ''}` : `PASS: ${Object.keys(checks).length} checks`);
