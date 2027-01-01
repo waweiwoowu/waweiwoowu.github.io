@@ -41,6 +41,8 @@ notice their names. After a change that people see, look at the pictures yoursel
 - The button comes first in the HTML, so that Tab reaches it before the link on the back. The side that looks away is
   `inert`.
 - Each visitor has another font, and some are much wider than the one here. The check tries a wide one too.
+- The check sees only Chrome or Edge, and many visitors have an iPhone. Safari breaks Chinese lines elsewhere, for one. A
+  change of the styles needs a look there too.
 - Without scripts, both sides stand one below the other. Styles that need the script start with `.js`.
 - The pictures come from `draw.mjs`. Change them there and not in the `.svg` files.
 
