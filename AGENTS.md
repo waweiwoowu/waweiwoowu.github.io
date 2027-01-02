@@ -1,7 +1,7 @@
 # waweiwoowu.github.io: what you must know before you change it
 
-A static site about what its owner makes, for friends and other developers: a page with cards, and one for Boardless. The
-repo is public, and with it every branch, commit message and pull request. What is where:
+A static site about what its owner makes, for friends and other developers: a page with cards, and one each for
+Boardless and Adventopia. The repo is public, and with it every branch, commit message and pull request. What is where:
 [`README.md`](README.md#what-is-where). What is next: [`docs/status.md`](docs/status.md).
 
 ## Commands
@@ -13,6 +13,7 @@ node scripts/draw.mjs        # draws the pictures again: on the cards, and above
 node scripts/activity.mjs    # fetches the GitHub year again
 node scripts/adventopia.mjs  # fetches the stations again, as they are on Adventopia's main branch
 node scripts/boardless.mjs   # makes site/avalon.js again, from the release of Boardless that it names
+node scripts/walks.mjs …     # makes the three maps on Adventopia's page again: the script says what it needs
 ```
 
 Run the check on the owner's PC before you push. GitHub runs it too, but can't see the private repos there, so it can't
@@ -36,7 +37,9 @@ notice their names. After a change that people see, look at the pictures yoursel
 - Every text in an `index.html` stands there twice, `.zh` and right after it `.en`. The script only sets the language of the
   page, and the styles show one of the two. The game's own texts are pairs in `table.js`, and the rest comes from Boardless.
   The names of stations and places come from Adventopia.
-- What a card or a page claims comes from that project's own docs or from a test. Look there before you change it.
+- What a card or a page claims comes from that project's own docs or from a test. Look there before you change it. A number
+  that stands out needs a second source, even if a script measured it: "87 m away, and a 33-minute walk" was a gap in the
+  map.
 
 **Cards**
 
@@ -74,7 +77,12 @@ notice their names. After a change that people see, look at the pictures yoursel
 - The five phones show what Boardless says, and mark whoever gets something else than before. The answers under the buttons
   are written by hand, and `check.mjs` knows from the rules who may notice. After a new release of Boardless, all three
   must still agree. If they don't, look first whether Boardless gives a secret away.
-- A link to `/#round` opens the round of Avalon.
+- A link to `/#round` opens the round of Avalon, and one to `/#station` draws a station.
+- The three walks on Adventopia's page are measured as the bot measures, on its own map. The texts beside them are written
+  by hand, and `check.mjs` compares them with `walks.json` and with the bot's newest data. If the two disagree, make the
+  maps again and then look at the texts.
+- A phone shows only the square in the middle of such a map, so the whole walk and every name must be in there.
+- "© OpenStreetMap contributors" stays under the maps. The licence asks for it.
 
 **The drawn station**
 

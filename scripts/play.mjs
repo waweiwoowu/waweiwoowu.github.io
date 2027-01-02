@@ -7,18 +7,29 @@ import {MOMENT, newTable} from '../site/table.js';
  * Runs before the page's own scripts: the computer players take a 40th of their time, the visitor can read for some time
  * in no time at all, the deal is as told, and the browser is an older one. It also watches that no computer player's move
  * puts new buttons where the same ones already stand: a press that is under way would be lost. A `busy` phone stands still
- * for a moment just when it has drawn the first buttons of the round.
+ * for a moment just when it has drawn the first buttons of the round. `hold` keeps the computer players from moving, until it
+ * lets them go.
  */
 const before = (deal, busy) => {
   const [wait, clock] = [window.setTimeout, performance.now.bind(performance)];
   let ahead = 0;
   const buttons = () => [...document.querySelectorAll('#round [data-key]')];
-  window.setTimeout = (work, ms, ...more) => wait(() => {
-    const then = buttons();
-    work(...more);
-    const now = buttons();
-    if (then.length && then[0] !== now[0] && then.map((one) => one.outerHTML).join() === now.map((one) => one.outerHTML).join()) throw new Error('a move of a computer player built the same buttons again');
-  }, ms / 40);
+  const [stop, stopped] = [window.clearTimeout, new Set()];
+  let held = false;
+  window.setTimeout = (work, ms, ...more) => {
+    const go = () => {
+      if (stopped.has(id)) return;
+      if (held) { wait(go, 5); return; }
+      const then = buttons();
+      work(...more);
+      const now = buttons();
+      if (then.length && then[0] !== now[0] && then.map((one) => one.outerHTML).join() === now.map((one) => one.outerHTML).join()) throw new Error('a move of a computer player built the same buttons again');
+    };
+    const id = wait(go, ms / 40);
+    return id;
+  };
+  window.clearTimeout = (id) => { stopped.add(id); stop(id); };
+  window.hold = (on) => { held = on; };
   window.readFor = (ms) => { ahead += ms; };
   performance.now = () => clock() + ahead;
   const stamp = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp').get;
@@ -159,11 +170,14 @@ export async function play(page, {by, good, language, other, report, faintest, f
       }
       await press(good ? 'quest s' : 'quest f');
     } else {
+      // The first time, the window closes before the computer players have moved, however slow this PC is.
+      if (!closed) await page.run(() => window.hold(true));
       await press(any(own).key);
       if (closed) continue;
       // With the window closed, nobody moves. When it opens, they go on.
       closed = true;
       await press('#close');
+      await page.run(() => window.hold(false));
       const text = () => page.run(() => document.getElementById('round').textContent);
       const then = await text();
       await wait(250);

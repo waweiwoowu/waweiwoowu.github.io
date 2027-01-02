@@ -62,11 +62,6 @@ document.addEventListener('DOMContentLoaded', () => {
     play(({open}) => open());
   };
   document.getElementById('play').addEventListener('click', openRound);
-  // A link to #round, as on Boardless's own page, opens it at once. Loading the page again then doesn't.
-  if (location.hash === '#round') {
-    history.replaceState(null, '', location.pathname + location.search);
-    openRound();
-  }
   document.getElementById('start').addEventListener('click', () => play(({start}) => start()));
   document.getElementById('close').addEventListener('click', () => round.close());
 
@@ -74,14 +69,22 @@ document.addEventListener('DOMContentLoaded', () => {
   // more: the new station is there before the window is, and nobody sees the last one again for a moment.
   const station = document.getElementById('station');
   let script;
-  document.getElementById('draw').addEventListener('click', async () => {
+  const openStation = async () => {
     station.showModal();
     try {
       script ??= await import('./station.js');
       await script.draw();
     } catch { document.getElementById('no-station').hidden = false; }
-  });
+  };
+  document.getElementById('draw').addEventListener('click', openStation);
   station.querySelector('.close').addEventListener('click', () => station.close());
+
+  // A link to #round or #station, as on the projects' own pages, opens it at once. Loading the page again then doesn't.
+  const open = {'#round': openRound, '#station': openStation}[location.hash];
+  if (open) {
+    history.replaceState(null, '', location.pathname + location.search);
+    open();
+  }
 
   fetch('activity.json').then((answer) => (answer.ok ? answer.json() : Promise.reject(new Error(answer.status)))).then(drawYear).catch(() => { /* The page says that there are no numbers. */ });
 });
