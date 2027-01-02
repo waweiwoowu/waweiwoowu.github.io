@@ -11,6 +11,7 @@ node scripts/serve.mjs       # the page, on http://127.0.0.1:4173/
 node check.mjs --pictures    # every check, and pictures of the page in screenshots/
 node scripts/draw.mjs        # draws the pictures on the cards again
 node scripts/activity.mjs    # fetches the GitHub year again
+node scripts/boardless.mjs   # makes site/avalon.js again, from the release of Boardless that it names
 ```
 
 Run the check on the owner's PC before you push. GitHub runs it too, but can't see the private repos there, so it can't
@@ -32,7 +33,7 @@ notice their names. After a change that people see, look at the pictures yoursel
 **Texts**
 
 - Every text in `index.html` stands there twice, `.zh` and right after it `.en`. The script only sets the language of the
-  page, and the styles show one of the two.
+  page, and the styles show one of the two. The game's own texts are pairs in `table.js`, and the rest comes from Boardless.
 - What a card claims comes from that project's own docs or from a test. Look there before you change it.
 
 **Cards**
@@ -40,8 +41,21 @@ notice their names. After a change that people see, look at the pictures yoursel
 - The button comes first in the HTML, so that Tab reaches it before the link on the back. The side that looks away is
   `inert`.
 - Each visitor has another font, and some are much wider than the one here. The check tries a wide one too.
+- The check sees only Chrome or Edge, and many visitors have an iPhone. Safari breaks Chinese lines elsewhere, for one. A
+  change of the styles needs a look there too.
 - Without scripts, both sides stand one below the other. Styles that need the script start with `.js`.
 - The pictures come from `draw.mjs`. Change them there and not in the `.svg` files.
+
+**The round of Avalon**
+
+- `site/avalon.js` is made by a script. What is wrong in it is wrong in Boardless, so it gets put right there.
+- A computer player decides from what its own seat may see. Never give it the whole table, and never show the visitor more
+  than their seat's view.
+- A vote or a card can't be taken back. So a button takes no press in its first moment (`MOMENT`): that was half of a double
+  click, or meant for the button before. And a button that doesn't change must stay the same element, or a press gets lost
+  when a computer player moves in the middle of it.
+- The window's `close` event can come after it is open again. Ask `round.open` instead.
+- Older iPhones can't even read a script with a lookbehind in a pattern, such as `(?<=`, and the game wouldn't load.
 
 **The GitHub year**
 
@@ -50,5 +64,7 @@ notice their names. After a change that people see, look at the pictures yoursel
 - GitHub's days are dates without a clock. Don't turn them into the visitor's time zone.
 - The steps of the colors are fixed, at 1, 10, 30 and 100 a day. GitHub's own four levels would paint nearly every day
   alike.
+- GitHub starts the daily run when it has room. That can be hours after its time, and it may leave one out. The date on
+  the page tells how old the numbers are, and every merge brings new ones too.
 - In a public repo, GitHub stops the daily run after 60 days without activity. The page then keeps an old date, and
   `gh workflow enable site.yml` starts it again.

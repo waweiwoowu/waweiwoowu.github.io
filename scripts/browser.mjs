@@ -51,8 +51,11 @@ export async function startBrowser() {
     socket.send(JSON.stringify({id: last, method, params, sessionId}));
   });
 
-  /** A page of this size. `problems` fills with what went wrong in it, and `asked` with every address that it asked for. */
-  async function newPage({width, height, touch = false, scripts = true, calm = false, dark = false}) {
+  /**
+   * A page of this size. `problems` fills with what went wrong in it, and `asked` with every address that it asked for.
+   * `before` is a script that runs in it before its own.
+   */
+  async function newPage({width, height, touch = false, scripts = true, calm = false, dark = false, before = undefined}) {
     const {browserContextId} = await send('Target.createBrowserContext');
     const {targetId} = await send('Target.createTarget', {url: 'about:blank', browserContextId, newWindow: true});
     const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
@@ -71,6 +74,7 @@ export async function startBrowser() {
     await tell('Emulation.setTouchEmulationEnabled', {enabled: touch});
     await tell('Emulation.setFocusEmulationEnabled', {enabled: true});
     await tell('Emulation.setScriptExecutionDisabled', {value: !scripts});
+    if (before) await tell('Page.addScriptToEvaluateOnNewDocument', {source: before});
     await tell('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: dark ? 'dark' : 'light'}, {name: 'prefers-reduced-motion', value: calm ? 'reduce' : 'no-preference'}]});
 
     /** Runs a function in the page, and brings back what it returns. */
@@ -94,13 +98,12 @@ export async function startBrowser() {
         await tell('Input.dispatchKeyEvent', {type: text ? 'keyDown' : 'rawKeyDown', text, ...event});
         await tell('Input.dispatchKeyEvent', {type: 'keyUp', ...event});
       },
-      /** A click with the mouse, or a tap with a finger on a page that has touch. */
-      async hit(x, y) {
-        if (touch) {
-          await tell('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]});
-          await tell('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
-        } else {
-          for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await tell('Input.dispatchMouseEvent', {type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1});
+      /** A click with the mouse, or a tap with a finger on a page that has touch. Or several quick ones. */
+      async hit(x, y, times = 1) {
+        if (!touch) await tell('Input.dispatchMouseEvent', {type: 'mouseMoved', x, y});
+        for (let clickCount = 1; clickCount <= times; clickCount++) {
+          if (touch) for (const type of ['touchStart', 'touchEnd']) await tell('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchStart' ? [{x, y}] : []});
+          else for (const type of ['mousePressed', 'mouseReleased']) await tell('Input.dispatchMouseEvent', {type, x, y, button: 'left', clickCount});
         }
       },
       hover: (x, y) => tell('Input.dispatchMouseEvent', {type: 'mouseMoved', x, y}),
@@ -140,7 +143,8 @@ export async function startBrowser() {
     differ,
     async close() {
       send('Browser.close').catch(() => {});
-      await Promise.race([gone, wait(5000).then(() => child.kill())]);
+      // Without a ref, so that this doesn't hold up whoever is done.
+      await Promise.race([gone, wait(5000, undefined, {ref: false}).then(() => child.kill())]);
       try { rmSync(profile, {recursive: true, force: true, maxRetries: 10, retryDelay: 200}); } catch { /* Windows cleans its temp folder */ }
     },
   };
