@@ -3,7 +3,7 @@
 The code of [my page](https://waweiwoowu.github.io/), for friends and other developers. Cards that turn over show what
 I make, why, and what was hard about it. On the first one you can play: a round of Avalon against four computer players,
 with the rules and the screens of [Boardless](https://github.com/waweiwoowu/boardless-bot). Below the cards is my year on
-GitHub, with new numbers every morning.
+GitHub, with new numbers once a day.
 
 It speaks 繁體中文 and English, by day and by night. It's plain HTML, CSS and JavaScript, with no packages and no build
 step. It sets no cookies and asks no other server for anything.
@@ -44,7 +44,7 @@ also puts pictures of the page in `screenshots/`.
 | [`scripts/draw.mjs`](scripts/draw.mjs) | Draws the pictures on the cards |
 | [`scripts/activity.mjs`](scripts/activity.mjs) | Fetches the GitHub year: a number for each day, and nothing else |
 | [`check.mjs`](check.mjs) | The check. In [`scripts/play.mjs`](scripts/play.mjs) is its visitor who plays Avalon |
-| [`.github/workflows/site.yml`](.github/workflows/site.yml) | Checks every pull request, and publishes `site/` after every merge and every morning |
+| [`.github/workflows/site.yml`](.github/workflows/site.yml) | Checks every pull request, and publishes `site/` after every merge and once a day |
 
 What it can do now, and what may come next: [status](docs/status.md). Before you change something:
 [the guide](AGENTS.md). How it began: [the brief](docs/brief.md).

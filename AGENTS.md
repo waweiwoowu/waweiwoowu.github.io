@@ -64,5 +64,7 @@ notice their names. After a change that people see, look at the pictures yoursel
 - GitHub's days are dates without a clock. Don't turn them into the visitor's time zone.
 - The steps of the colors are fixed, at 1, 10, 30 and 100 a day. GitHub's own four levels would paint nearly every day
   alike.
+- GitHub starts the daily run when it has room. That can be hours after its time, and it may leave one out. The date on
+  the page tells how old the numbers are, and every merge brings new ones too.
 - In a public repo, GitHub stops the daily run after 60 days without activity. The page then keeps an old date, and
   `gh workflow enable site.yml` starts it again.
