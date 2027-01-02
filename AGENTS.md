@@ -61,8 +61,9 @@ notice their names. After a change that people see, look at the pictures yoursel
 - A computer player decides from what its own seat may see. Never give it the whole table, and never show the visitor more
   than their seat's view.
 - A vote or a card can't be taken back. So a button takes no press in its first moment (`MOMENT`): that was half of a double
-  click, or meant for the button before. And a button that doesn't change must stay the same element, or a press gets lost
-  when a computer player moves in the middle of it.
+  click, or meant for the button before. What counts is when the finger was there (`event.timeStamp`), because a busy phone
+  hears of it later. And a button that doesn't change must stay the same element, or a press gets lost when a computer
+  player moves in the middle of it.
 - The window's `close` event can come after it is open again. Ask `round.open` instead.
 - Older iPhones can't even read a script with a lookbehind in a pattern, such as `(?<=`, and the game wouldn't load.
 

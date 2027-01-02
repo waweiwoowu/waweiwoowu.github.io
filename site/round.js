@@ -82,8 +82,9 @@ function draw() {
     const button = Object.assign(make('button', one.style ?? '', one.label), {type: 'button'});
     button.dataset.key = one.key;
     since[one.key] ??= performance.now();
-    button.addEventListener('click', () => {
-      const time = performance.now();
+    button.addEventListener('click', (event) => {
+      // When the finger was there, and not when a busy phone gets to it.
+      const time = event.timeStamp;
       if (time - since[one.key] < MOMENT) return;
       since[one.key] = time;
       press(one);

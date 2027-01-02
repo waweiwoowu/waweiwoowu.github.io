@@ -365,15 +365,15 @@ const checks = {
   async 'rounds of Avalon, played to the end'(problem) {
     const rounds = [
       {role: 'merlin', good: true, by: 'double clicks', size: PC, language: 'zh', other: 'en'},
-      {role: 'percival', good: true, by: 'double taps', size: {...PHONE, dark: true}, language: 'en'},
+      {role: 'percival', good: true, by: 'double taps', size: {...PHONE, dark: true}, language: 'en', busy: true},
       {role: 'servant', good: true, by: 'taps', size: {...PHONE, width: 320, height: 568}, language: 'zh', font: WIDE},
       {role: 'servant', good: true, by: 'taps', size: {...PHONE, width: 740, height: 360}, language: 'en'},
       {role: 'morgana', by: 'taps', size: {...PHONE, width: 320, height: 568}, language: 'en', font: WIDE},
       {role: 'assassin', by: 'keys', size: {...PC, dark: true}, language: 'en'},
     ];
-    const played = await Promise.all(rounds.map(async ({size, font, ...round}) => {
+    const played = await Promise.all(rounds.map(async ({size, font, busy, ...round}) => {
       const report = (text) => problem(`as ${round.role}, by ${round.by}: ${text}`);
-      const page = await visit(report, {...size, calm: true, before: dealing(round.role)}, `?lang=${round.language}`);
+      const page = await visit(report, {...size, calm: true, before: dealing(round.role, busy)}, `?lang=${round.language}`);
       if (font) await page.run((font) => { document.body.style.fontFamily = font; }, font);
       const end = await play(page, {...round, report, faintest}).catch((error) => { report(error.message); });
       page.leave();
@@ -589,6 +589,8 @@ const checks = {
       if (page !== 'role' && !peeking && !/^(assassin|over)$/.test(table.view().stage) && /梅林|派西維爾|忠臣|刺客|莫甘娜|Merlin|Percival|Servant|Assassin|Morgana/.test(text)) problem(`a role is there for all to see: ${text}`);
     };
     for (let i = 0; i < rounds; i++) {
+      // The other checks run at the same time, and get their turn between two rounds.
+      await new Promise(setImmediate);
       const table = newTable(String(i));
       for (const language of ['zh', 'en']) read(table, 'role', language);
       for (let moves = 0; table.view().stage !== 'over'; moves++) {

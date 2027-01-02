@@ -6,9 +6,10 @@ import {MOMENT, newTable} from '../site/table.js';
 /**
  * Runs before the page's own scripts: the computer players take a 40th of their time, the visitor can read for some time
  * in no time at all, the deal is as told, and the browser is an older one. It also watches that no computer player's move
- * puts new buttons where the same ones already stand: a press that is under way would be lost.
+ * puts new buttons where the same ones already stand: a press that is under way would be lost. A `busy` phone stands still
+ * for a moment just when it has drawn the first buttons of the round.
  */
-const before = (deal) => {
+const before = (deal, busy) => {
   const [wait, clock] = [window.setTimeout, performance.now.bind(performance)];
   let ahead = 0;
   const buttons = () => [...document.querySelectorAll('#round [data-key]')];
@@ -20,15 +21,24 @@ const before = (deal) => {
   }, ms / 40);
   window.readFor = (ms) => { ahead += ms; };
   performance.now = () => clock() + ahead;
+  const stamp = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp').get;
+  Object.defineProperty(Event.prototype, 'timeStamp', {get() { return stamp.call(this) + ahead; }});
+  if (busy) document.addEventListener('DOMContentLoaded', () => {
+    const watch = new MutationObserver(() => {
+      watch.disconnect();
+      for (const until = clock() + 600; clock() < until;);
+    });
+    watch.observe(document.querySelector('#round .options'), {childList: true});
+  });
   crypto.getRandomValues = (list) => list.fill(deal);
   delete Array.prototype.with;
 };
 
-/** The script for a page where the visitor gets this role. */
-export function dealing(role) {
+/** The script for a page where the visitor gets this role, if need be on a phone that is busy at the wrong moment. */
+export function dealing(role, busy = false) {
   let deal = 1;
   while (newTable(new Uint32Array(4).fill(deal).join()).view().myRole !== role) deal++;
-  return `(${before})(${deal})`;
+  return `(${before})(${deal}, ${busy})`;
 }
 
 // What happens inside the page.
