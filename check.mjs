@@ -1,8 +1,9 @@
 // The one command that proves the site: node check.mjs
 //
-// It opens the page in the Chrome or Edge of this PC and uses it as people do, with a mouse, a finger and a keyboard. It
-// plays whole rounds of Avalon, and draws every station. It also tries every link, and looks for names that must not be in this repo. With
-// --pictures it also takes pictures of the page, into screenshots/.
+// It opens the pages in the Chrome or Edge of this PC and uses them as people do, with a mouse, a finger and a keyboard.
+// It plays whole rounds of Avalon, draws every station, and changes every secret on the page of Boardless. It also tries
+// every link, and looks for names that must not be in this repo. With --pictures it also takes pictures of the pages, into
+// screenshots/.
 import {execFile} from 'node:child_process';
 import {existsSync, mkdirSync, readFileSync} from 'node:fs';
 import {promisify} from 'node:util';
@@ -16,6 +17,8 @@ process.chdir(import.meta.dirname);
 
 /** The repos of the owner that may be named here. Any other one stays out, and docs/brief.md says so. */
 const NAMED = ['waweiwoowu.github.io', 'boardless-bot', 'adventopia', 'kpop-galaxy', 'youtube-media-downloader', 'media-fetcher', 'hanabi-iamjeff'];
+/** The pages: the one with the cards, and those of single projects. */
+const PAGES = ['', 'boardless/'];
 const PC = {width: 1280, height: 900};
 const PHONE = {width: 360, height: 740, touch: true};
 /** Each visitor has the font of their own system. This is about as wide as they get. */
@@ -31,8 +34,9 @@ const files = listed.split('\n').filter((file) => file && existsSync(file)).map(
 const drawn = () => new Promise((resolve, reject) => {
   const until = Date.now() + 5000;
   const look = () => {
-    if (!document.getElementById('numbers').hidden) resolve();
-    else if (Date.now() > until) reject(new Error('the heat map was not there after 5 seconds'));
+    const last = document.getElementById('numbers') ?? document.getElementById('seats');
+    if (!last.hidden) resolve();
+    else if (Date.now() > until) reject(new Error(`#${last.id} was not there after 5 seconds`));
     else setTimeout(look, 30);
   };
   look();
@@ -76,34 +80,37 @@ async function visit(problem, size, address = '') {
 
 const checks = {
   async 'every text in both languages'(problem) {
-    const page = await visit(problem, PC);
-    const {pairs, wrong} = await page.run(() => {
-      const wrong = [];
-      const han = /\p{Script=Han}/u;
-      const text = (element) => element.textContent.trim();
-      // Only what stands in index.html: the script writes the dates of the year, both at once.
-      const written = (element) => !element.closest('.weeks, table');
-      const zh = [...document.querySelectorAll('.zh')].filter(written);
-      const en = [...document.querySelectorAll('.en')].filter(written);
-      for (const one of zh) {
-        if (!one.nextElementSibling?.classList.contains('en')) wrong.push(`no English after "${text(one)}"`);
-        if (!one.lang && !han.test(text(one))) wrong.push(`no Chinese in "${text(one)}"`);
-      }
-      for (const one of en) {
-        if (!one.previousElementSibling?.classList.contains('zh')) wrong.push(`no Chinese before "${text(one)}"`);
-        if (!text(one)) wrong.push(`an empty English text after "${text(one.previousElementSibling)}"`);
-        if (!one.lang && han.test(text(one))) wrong.push(`Chinese in the English "${text(one)}"`);
-      }
-      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      while (walk.nextNode()) {
-        const [words, around] = [walk.currentNode.data.trim(), walk.currentNode.parentElement];
-        if (!around.closest('.zh, .en, script') && (han.test(words) || /[a-z]{2,}\s+[a-z]{2,}\s+[a-z]{2,}/i.test(words))) wrong.push(`only one language: "${words}"`);
-      }
-      return {pairs: zh.length, wrong};
-    });
-    wrong.forEach(problem);
-    page.leave();
-    return `${pairs} texts`;
+    const counts = await Promise.all(PAGES.map(async (address) => {
+      const page = await visit(problem, PC, address);
+      const {pairs, wrong} = await page.run(() => {
+        const wrong = [];
+        const han = /\p{Script=Han}/u;
+        const text = (element) => element.textContent.trim();
+        // Only what stands in index.html: the script writes the dates of the year, both at once.
+        const written = (element) => !element.closest('.weeks, table');
+        const zh = [...document.querySelectorAll('.zh')].filter(written);
+        const en = [...document.querySelectorAll('.en')].filter(written);
+        for (const one of zh) {
+          if (!one.nextElementSibling?.classList.contains('en')) wrong.push(`no English after "${text(one)}"`);
+          if (!one.lang && !han.test(text(one))) wrong.push(`no Chinese in "${text(one)}"`);
+        }
+        for (const one of en) {
+          if (!one.previousElementSibling?.classList.contains('zh')) wrong.push(`no Chinese before "${text(one)}"`);
+          if (!text(one)) wrong.push(`an empty English text after "${text(one.previousElementSibling)}"`);
+          if (!one.lang && han.test(text(one))) wrong.push(`Chinese in the English "${text(one)}"`);
+        }
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walk.nextNode()) {
+          const [words, around] = [walk.currentNode.data.trim(), walk.currentNode.parentElement];
+          if (!around.closest('.zh, .en, script') && (han.test(words) || /[a-z]{2,}\s+[a-z]{2,}\s+[a-z]{2,}/i.test(words))) wrong.push(`only one language: "${words}"`);
+        }
+        return {pairs: zh.length, wrong};
+      });
+      wrong.forEach((text) => problem(`/${address}: ${text}`));
+      page.leave();
+      return pairs;
+    }));
+    return `${counts.join(' and ')} texts`;
   },
 
   async 'links'(problem) {
@@ -119,30 +126,50 @@ const checks = {
       if (answer.status === 429) busy.push(new URL(url).host);
       else if (!answer.ok) problem(`${found.get(url)}: ${url} answers ${answer.status}`);
     }));
-    return `${urls.length} addresses${busy.length ? `, but ${busy.join(' and ')} had no time to answer` : ''}`;
+    const within = await Promise.all(PAGES.map(async (address) => {
+      const page = await visit(problem, PC, address);
+      const {count, wrong} = await page.run(async () => {
+        const links = [...document.querySelectorAll('a[href]')].filter((link) => link.origin === location.origin);
+        const wrong = [];
+        for (const {href, hash} of links) {
+          const answer = await fetch(href);
+          if (!answer.ok || (hash && !new DOMParser().parseFromString(await answer.text(), 'text/html').querySelector(hash))) wrong.push(href);
+        }
+        return {count: links.length, wrong};
+      });
+      wrong.forEach((href) => problem(`/${address} links to ${href}, which isn't there`));
+      if (!count) problem(`/${address} has no link to another page here`);
+      page.leave();
+      return count;
+    }));
+    return `${urls.length} addresses, and ${within.reduce((sum, count) => sum + count, 0)} links from page to page${busy.length ? `, but ${busy.join(' and ')} had no time to answer` : ''}`;
   },
 
   async 'the picture above a shared link'(problem) {
-    const page = await visit(problem, PC);
-    const {wrong, width, height, size} = await page.run(async () => {
-      const says = (name) => document.querySelector(`meta[property="og:${name}"]`)?.content ?? '';
-      const wrong = ['title', 'description', 'image'].filter((name) => !says(name)).map((name) => `the page has no og:${name}`);
-      // Apps want the whole address. Here the picture comes from the server of this check.
-      const home = document.querySelector('link[rel="canonical"]').href;
-      if (!says('image').startsWith(home)) return {wrong: [...wrong, `og:image is "${says('image')}", and not an address on ${home}`]};
-      const answer = await fetch(says('image').slice(home.length));
-      if (!answer.ok) return {wrong: [...wrong, `${says('image')} answers ${answer.status}`]};
-      const file = await answer.blob();
-      const {width, height} = await createImageBitmap(file);
-      if (!/^image\/(jpeg|png)$/.test(file.type)) wrong.push(`it is ${file.type}, which not every app shows`);
-      if (`${width}` !== says('image:width') || `${height}` !== says('image:height')) wrong.push(`it is ${width} x ${height}, and the page says ${says('image:width')} x ${says('image:height')}`);
-      return {wrong, width, height, size: file.size};
-    });
-    wrong.forEach(problem);
-    // WhatsApp's own docs say 600 kB. People who tried it say 300.
-    if (size > 300_000) problem(`it has ${size} bytes, and WhatsApp leaves out big ones`);
-    page.leave();
-    return `${width} x ${height}, ${Math.round(size / 1000)} kB`;
+    const pictures = await Promise.all(PAGES.map(async (address) => {
+      const page = await visit(problem, PC, address);
+      const {wrong, width, height, size} = await page.run(async () => {
+        const says = (name) => document.querySelector(`meta[property="og:${name}"]`)?.content ?? '';
+        const wrong = ['title', 'description', 'image'].filter((name) => !says(name)).map((name) => `the page has no og:${name}`);
+        // Apps want the whole address. Here the picture comes from the server of this check.
+        const own = new URL(document.querySelector('link[rel="canonical"]').href);
+        if (own.pathname !== location.pathname || says('url') !== own.href) wrong.push(`it says that its address is ${own} and ${says('url')}`);
+        if (!says('image').startsWith(`${own.origin}/`)) return {wrong: [...wrong, `og:image is "${says('image')}", and not an address on ${own.origin}`]};
+        const answer = await fetch(says('image').slice(own.origin.length));
+        if (!answer.ok) return {wrong: [...wrong, `${says('image')} answers ${answer.status}`]};
+        const file = await answer.blob();
+        const {width, height} = await createImageBitmap(file);
+        if (!/^image\/(jpeg|png)$/.test(file.type)) wrong.push(`it is ${file.type}, which not every app shows`);
+        if (`${width}` !== says('image:width') || `${height}` !== says('image:height')) wrong.push(`it is ${width} x ${height}, and the page says ${says('image:width')} x ${says('image:height')}`);
+        return {wrong, width, height, size: file.size};
+      });
+      wrong.forEach((text) => problem(`/${address}: ${text}`));
+      // WhatsApp's own docs say 600 kB. People who tried it say 300.
+      if (size > 300_000) problem(`/${address}: it has ${size} bytes, and WhatsApp leaves out big ones`);
+      page.leave();
+      return `${width} x ${height}, ${Math.round(size / 1000)} kB`;
+    }));
+    return [...new Set(pictures)].join(' and ');
   },
 
   async 'no other repo, and no e-mail address'(problem) {
@@ -220,24 +247,41 @@ const checks = {
       for (const text of [...wrong, ...await look('back')]) problem(`${width} px, ${language}${font && ', wide font'}: ${text}`);
       page.leave();
     }));
-    return `${looks.length} looks, from 320 to 1280 px`;
+    await Promise.all(looks.map(async ({width, language, font}) => {
+      const page = await visit(problem, {width, height: 800, calm: true}, `boardless/?lang=${language}`);
+      await page.run((font) => { document.body.style.fontFamily = font; }, font);
+      const wrong = await page.run(() => {
+        const wrong = [];
+        const look = (when) => {
+          if (document.documentElement.scrollWidth > innerWidth) wrong.push(`the page is ${document.documentElement.scrollWidth} px wide${when}`);
+          for (const one of document.querySelectorAll('nav, .top, .top *, section *')) if (one.clientWidth && one.scrollWidth > one.clientWidth + 1) wrong.push(`"${one.textContent.trim().slice(0, 30)}" is cut off${when}`);
+        };
+        look('');
+        for (const button of document.querySelectorAll('[data-secret]')) { button.click(); look(` after "${button.dataset.secret}"`); }
+        return wrong;
+      });
+      for (const text of wrong) problem(`boardless, ${width} px, ${language}${font && ', wide font'}: ${text}`);
+      page.leave();
+    }));
+    return `${looks.length * 2} looks, from 320 to 1280 px`;
   },
 
   async 'the texts stand out, day and night'(problem) {
-    const ratios = await Promise.all([false, true].map(async (dark) => {
-      const page = await visit(problem, {...PC, calm: true, dark});
+    const ratios = await Promise.all(PAGES.flatMap((address) => [false, true].map(async (dark) => {
+      const page = await visit(problem, {...PC, calm: true, dark}, address);
       await page.run(turnAll);
       const theme = await page.run(() => {
-        document.querySelector('details').open = true;
+        for (const more of document.querySelectorAll('details')) more.open = true;
+        document.querySelector('[data-secret]')?.click();
         return document.documentElement.dataset.theme;
       });
       const lowest = await page.run(faintest, 'body');
-      if (theme !== (dark ? 'night' : 'day')) problem(`a ${dark ? 'dark' : 'light'} system gets the page by ${theme}`);
-      if (lowest.ratio < 4.5) problem(`by ${theme}, "${lowest.text}" has a contrast of only ${lowest.ratio.toFixed(2)}`);
+      if (theme !== (dark ? 'night' : 'day')) problem(`a ${dark ? 'dark' : 'light'} system gets /${address} by ${theme}`);
+      if (lowest.ratio < 4.5) problem(`/${address} by ${theme}: "${lowest.text}" has a contrast of only ${lowest.ratio.toFixed(2)}`);
       page.leave();
-      return `${theme} at least ${lowest.ratio.toFixed(1)}`;
-    }));
-    return ratios.join(', ');
+      return [theme, lowest.ratio];
+    })));
+    return ['day', 'night'].map((theme) => `${theme} at least ${Math.min(...ratios.filter(([at]) => at === theme).map(([, ratio]) => ratio)).toFixed(1)}`).join(', ');
   },
 
   async 'the GitHub year'(problem) {
@@ -282,8 +326,19 @@ const checks = {
     await page.open(server.url);
     await page.run(drawn);
     await expect('after loading again', 'en', 'night');
+    await page.open(`${server.url}boardless/`);
+    await page.run(drawn);
+    await expect('on the page of Boardless', 'en', 'night');
     page.leave();
-    return 'Chinese and day at first, English and night after';
+    // Who came by a link to the English page gets English on the next one too, but a choice of their own counts for more.
+    const guest = await visit(problem, {...PC, calm: true}, 'boardless/?lang=en');
+    const language = async (address) => { await guest.open(server.url + address); await guest.run(drawn); return guest.run(() => document.documentElement.lang); };
+    if (await language('') !== 'en') problem('a link to the English page is forgotten on the next one');
+    await guest.run(() => document.getElementById('language').click());
+    if (await language('?lang=en') !== 'en') problem('a link to the English page shows Chinese');
+    if (await language('boardless/') === 'en') problem('a link to the English page counts more than the choice before');
+    guest.leave();
+    return 'Chinese and day at first, English and night after, on both pages';
   },
 
   async 'without scripts'(problem) {
@@ -300,21 +355,25 @@ const checks = {
     });
     wrong.forEach(problem);
     page.leave();
-    return 'both sides can be read';
+    const project = await visit(problem, {...PHONE, scripts: false}, 'boardless/');
+    const there = await project.run(() => [...document.querySelectorAll('h2, #no-seats')].every((one) => one.checkVisibility()) && ![...document.querySelectorAll('#seats, .switches')].some((one) => one.checkVisibility()));
+    if (!there) problem('the page of Boardless doesn\'t say that the phones are missing, or something else is');
+    project.leave();
+    return 'both sides can be read, and the page of Boardless';
   },
 
   async 'rounds of Avalon, played to the end'(problem) {
     const rounds = [
       {role: 'merlin', good: true, by: 'double clicks', size: PC, language: 'zh', other: 'en'},
-      {role: 'percival', good: true, by: 'double taps', size: {...PHONE, dark: true}, language: 'en'},
+      {role: 'percival', good: true, by: 'double taps', size: {...PHONE, dark: true}, language: 'en', busy: true},
       {role: 'servant', good: true, by: 'taps', size: {...PHONE, width: 320, height: 568}, language: 'zh', font: WIDE},
       {role: 'servant', good: true, by: 'taps', size: {...PHONE, width: 740, height: 360}, language: 'en'},
       {role: 'morgana', by: 'taps', size: {...PHONE, width: 320, height: 568}, language: 'en', font: WIDE},
       {role: 'assassin', by: 'keys', size: {...PC, dark: true}, language: 'en'},
     ];
-    const played = await Promise.all(rounds.map(async ({size, font, ...round}) => {
+    const played = await Promise.all(rounds.map(async ({size, font, busy, ...round}) => {
       const report = (text) => problem(`as ${round.role}, by ${round.by}: ${text}`);
-      const page = await visit(report, {...size, calm: true, before: dealing(round.role)}, `?lang=${round.language}`);
+      const page = await visit(report, {...size, calm: true, before: dealing(round.role, busy)}, `?lang=${round.language}`);
       if (font) await page.run((font) => { document.body.style.fontFamily = font; }, font);
       const end = await play(page, {...round, report, faintest}).catch((error) => { report(error.message); });
       page.leave();
@@ -443,6 +502,58 @@ const checks = {
     return `${stations.length} of them with ${places.length} places, by mouse, finger and keyboard`;
   },
 
+  async 'who notices a changed secret'(problem) {
+    // By the rules of Avalon, and not by what the page finds out: seat 2 is Percival, 1 and 5 are evil, and 3 is Merlin.
+    const secrets = {vote: [2], merlin: [2, 3, 4], evil: [1, 2, 5]};
+    const visits = [{by: 'mouse', size: PC, language: 'zh'}, {by: 'finger', size: {...PHONE, dark: true}, language: 'en'}, {by: 'keyboard', size: PC, language: 'en', keys: true}];
+    await Promise.all(visits.map(async ({by, size, language, keys}) => {
+      const report = (text) => problem(`by ${by}: ${text}`);
+      // An older phone has no Array.prototype.with.
+      const page = await visit(report, {...size, calm: true, before: 'delete Array.prototype.with'}, `boardless/?lang=${language}`);
+      const press = async (secret) => {
+        const at = await page.run((secret, keys) => {
+          const button = document.querySelector(`[data-secret="${secret}"]`);
+          button.scrollIntoView({block: 'center'});
+          if (keys) button.focus();
+          const {left, top, width, height} = button.getBoundingClientRect();
+          return {x: left + width / 2, y: top + height / 2, height};
+        }, secret, Boolean(keys));
+        if (at.height < 44) report(`the button for ${secret} is only ${at.height} px high`);
+        return keys ? page.press('Enter') : page.hit(at.x, at.y);
+      };
+      const see = () => page.run(() => ({
+        pressed: [...document.querySelectorAll('[data-secret][aria-pressed="true"]')].map((button) => button.dataset.secret).join(),
+        answer: [...document.querySelectorAll('[data-answer]')].filter((one) => one.checkVisibility()).map((one) => one.dataset.answer).join(),
+        phones: [...document.querySelectorAll('.phones li')].map((phone) => ({text: phone.innerText, notices: phone.matches('.notices'), marked: [...phone.querySelectorAll('.changed')].some((one) => one.checkVisibility())})),
+      }));
+      const first = await see();
+      if (first.phones.length !== 5 || first.phones.some(({notices, marked}) => notices || marked)) report(`at first: ${JSON.stringify(first)}`);
+      for (const [secret, who] of Object.entries(secrets)) {
+        await press(secret);
+        const seen = await see();
+        if (seen.pressed !== secret || seen.answer !== secret) report(`after ${secret}, "${seen.pressed}" is pressed, and the answer is for "${seen.answer}"`);
+        seen.phones.forEach(({text, notices, marked}, i) => {
+          // The first line is the seat with its verdict. The others are what the seat sees.
+          const lines = (text) => text.split('\n').slice(-3).join('\n');
+          const differs = lines(text) !== lines(first.phones[i].text);
+          if ([notices, marked, differs].some((is) => is !== who.includes(i + 1))) report(`after ${secret}, seat ${i + 1}: ${JSON.stringify({text, notices, marked, differs})}`);
+        });
+      }
+      await press('evil');
+      const last = await see();
+      if (JSON.stringify(last) !== JSON.stringify(first)) report('a second press doesn\'t change the secret back');
+      // From here to a round of Avalon, which opens at once, but not again when the page is loaded anew.
+      if (!keys) {
+        await page.run(() => document.querySelector('.ways .go').click());
+        for (let i = 0; i < 50 && !await page.run(() => Boolean(document.querySelector('#round[open] #start')?.checkVisibility())).catch(() => false); i++) await new Promise((resolve) => { setTimeout(resolve, 100); });
+        const round = await page.run(() => ({open: document.getElementById('round')?.open, hash: location.hash}));
+        if (!round.open || round.hash) report(`"Play" leads to ${JSON.stringify(round)}`);
+      }
+      page.leave();
+    }));
+    return `${Object.keys(secrets).length} secrets, by mouse, finger and keyboard, and on to a round of Avalon`;
+  },
+
   async 'what doesn\'t load says so'(problem) {
     const own = await serve();
     const page = await browser.newPage({...PC, calm: true});
@@ -478,6 +589,8 @@ const checks = {
       if (page !== 'role' && !peeking && !/^(assassin|over)$/.test(table.view().stage) && /梅林|派西維爾|忠臣|刺客|莫甘娜|Merlin|Percival|Servant|Assassin|Morgana/.test(text)) problem(`a role is there for all to see: ${text}`);
     };
     for (let i = 0; i < rounds; i++) {
+      // The other checks run at the same time, and get their turn between two rounds.
+      await new Promise(setImmediate);
       const table = newTable(String(i));
       for (const language of ['zh', 'en']) read(table, 'role', language);
       for (let moves = 0; table.view().stage !== 'over'; moves++) {
@@ -526,7 +639,7 @@ async function turnByHand(problem, size) {
   return `${cards.length} cards, there and back`;
 }
 
-/** Of both sides of the page, of a round of Avalon at its first question, and of a drawn station. */
+/** Of both sides of the page, of a round of Avalon at its first question, of a drawn station, and of the page of Boardless. */
 async function takePictures(problem) {
   mkdirSync('screenshots', {recursive: true});
   await Promise.all([['pc', PC], ['phone', PHONE]].flatMap(([name, size]) => [['zh', false, false], ['en', true, true]].map(async ([language, dark, turned]) => {
@@ -544,6 +657,9 @@ async function takePictures(problem) {
       look();
     }));
     await trip.picture(`screenshots/${name}-${language}-${dark ? 'night' : 'day'}-station.png`, {x: 0, y: await trip.run(() => scrollY), width: size.width, height: size.height});
+    const project = await visit(problem, {...size, calm: true, dark}, `boardless/?lang=${language}`);
+    if (turned) await project.run(() => document.querySelector('[data-secret="merlin"]').click());
+    await project.picture(`screenshots/${name}-${language}-${dark ? 'night' : 'day'}-boardless.png`);
   })));
   return 'in screenshots/';
 }

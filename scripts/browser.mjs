@@ -101,10 +101,10 @@ export async function startBrowser() {
       /** A click with the mouse, or a tap with a finger on a page that has touch. Or several quick ones. */
       async hit(x, y, times = 1) {
         if (!touch) await tell('Input.dispatchMouseEvent', {type: 'mouseMoved', x, y});
-        for (let clickCount = 1; clickCount <= times; clickCount++) {
-          if (touch) for (const type of ['touchStart', 'touchEnd']) await tell('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchStart' ? [{x, y}] : []});
-          else for (const type of ['mousePressed', 'mouseReleased']) await tell('Input.dispatchMouseEvent', {type, x, y, button: 'left', clickCount});
-        }
+        // All sent at once. Otherwise the second half of a double click would come late whenever this program is busy.
+        await Promise.all(Array.from({length: times}, (_, i) => (touch
+          ? ['touchStart', 'touchEnd'].map((type) => tell('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchStart' ? [{x, y}] : []}))
+          : ['mousePressed', 'mouseReleased'].map((type) => tell('Input.dispatchMouseEvent', {type, x, y, button: 'left', clickCount: i + 1})))).flat());
       },
       hover: (x, y) => tell('Input.dispatchMouseEvent', {type: 'mouseMoved', x, y}),
       /** A picture of the whole page into a file (.png or .jpg), or of a part that is on the screen, to compare it. */

@@ -9,6 +9,9 @@ right on the page:
 - **Draw a metro station** around Taipei, with what is near it, as [Adventopia](https://github.com/waweiwoowu/adventopia)
   does.
 
+[Boardless has a page of its own](https://waweiwoowu.github.io/boardless/): how it's made, and how it's tested. Five
+phones there show the same moment of a game. Change a secret, and see who notices.
+
 It speaks 繁體中文 and English, by day and by night. It's plain HTML, CSS and JavaScript, with no packages and no build
 step. It sets no cookies and asks no other server for anything.
 
@@ -34,16 +37,17 @@ node scripts/activity.mjs
 node check.mjs
 ```
 
-This opens the page in Chrome or Edge and uses it as people do: with a mouse, a finger and a keyboard, on a wide screen
-and a narrow phone, in both languages, by day and by night, and without scripts. It plays whole rounds of Avalon, draws
-every station, and tries every link. It needs the GitHub CLI as well. In less than a minute the last line says `PASS`. With `--pictures`, it
-also puts pictures of the page in `screenshots/`.
+This opens the pages in Chrome or Edge and uses them as people do: with a mouse, a finger and a keyboard, on a wide
+screen and a narrow phone, in both languages, by day and by night, and without scripts. It plays whole rounds of Avalon,
+draws every station, changes every secret, and tries every link. It needs the GitHub CLI as well. In less than a minute
+the last line says `PASS`. With `--pictures`, it also puts pictures of the pages in `screenshots/`.
 
 ## What is where
 
 | | |
 |---|---|
-| [`site/`](site) | All that is published. Every text is in [`index.html`](site/index.html), in both languages, except the game's and the stations' |
+| [`site/`](site) | All that is published. Every text is in the [`index.html`](site/index.html) of its page, in both languages, except the game's and the stations' |
+| [`site/boardless/`](site/boardless) | The page of Boardless. [`seats.js`](site/boardless/seats.js) has the five phones and the secrets, and [`project.css`](site/project.css) the looks for a page like this |
 | [`site/table.js`](site/table.js), [`site/round.js`](site/round.js) | The round of Avalon: what the visitor sees of it, and how that gets on the page |
 | [`scripts/boardless.mjs`](scripts/boardless.mjs) | Makes `site/avalon.js` from a release of Boardless: the rules, the screens and the computer players |
 | [`site/station.js`](site/station.js) | The draw: which station, which places first, and how they get on the page |

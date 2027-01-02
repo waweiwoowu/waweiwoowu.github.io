@@ -1,8 +1,8 @@
 # waweiwoowu.github.io: what you must know before you change it
 
-One static page about what its owner makes, for friends and other developers. The repo is public, and with it every
-branch, commit message and pull request. What is where: [`README.md`](README.md#what-is-where). What is next:
-[`docs/status.md`](docs/status.md).
+A static site about what its owner makes, for friends and other developers: a page with cards, and one for Boardless. The
+repo is public, and with it every branch, commit message and pull request. What is where:
+[`README.md`](README.md#what-is-where). What is next: [`docs/status.md`](docs/status.md).
 
 ## Commands
 
@@ -33,10 +33,10 @@ notice their names. After a change that people see, look at the pictures yoursel
 
 **Texts**
 
-- Every text in `index.html` stands there twice, `.zh` and right after it `.en`. The script only sets the language of the
+- Every text in an `index.html` stands there twice, `.zh` and right after it `.en`. The script only sets the language of the
   page, and the styles show one of the two. The game's own texts are pairs in `table.js`, and the rest comes from Boardless.
   The names of stations and places come from Adventopia.
-- What a card claims comes from that project's own docs or from a test. Look there before you change it.
+- What a card or a page claims comes from that project's own docs or from a test. Look there before you change it.
 
 **Cards**
 
@@ -61,10 +61,20 @@ notice their names. After a change that people see, look at the pictures yoursel
 - A computer player decides from what its own seat may see. Never give it the whole table, and never show the visitor more
   than their seat's view.
 - A vote or a card can't be taken back. So a button takes no press in its first moment (`MOMENT`): that was half of a double
-  click, or meant for the button before. And a button that doesn't change must stay the same element, or a press gets lost
-  when a computer player moves in the middle of it.
+  click, or meant for the button before. What counts is when the finger was there (`event.timeStamp`), because a busy phone
+  hears of it later. And a button that doesn't change must stay the same element, or a press gets lost when a computer
+  player moves in the middle of it.
 - The window's `close` event can come after it is open again. Ask `round.open` instead.
 - Older iPhones can't even read a script with a lookbehind in a pattern, such as `(?<=`, and the game wouldn't load.
+
+**The page of a project**
+
+- It shares `style.css` and `app.js` with the page of cards. A new page goes in `PAGES` in `check.mjs`, or most checks
+  don't look at it.
+- The five phones show what Boardless says, and mark whoever gets something else than before. The answers under the buttons
+  are written by hand, and `check.mjs` knows from the rules who may notice. After a new release of Boardless, all three
+  must still agree. If they don't, look first whether Boardless gives a secret away.
+- A link to `/#round` opens the round of Avalon.
 
 **The drawn station**
 
