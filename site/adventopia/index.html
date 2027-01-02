@@ -1,0 +1,145 @@
+<!doctype html>
+<!-- Every text stands here twice: .zh and, right after it, .en. The script only says which of the two shows. -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Adventopia · waweiwoowu</title>
+<meta name="description" content="一條河、一座山，和一張錯的地圖：Adventopia 怎麼知道你走不走得到，又是怎麼測的。A river, a hill and a map that is wrong: how Adventopia knows how far you can walk, and how it’s tested.">
+<meta property="og:title" content="Adventopia">
+<meta property="og:description" content="一條河、一座山，和一張錯的地圖：Adventopia 怎麼知道你走不走得到，又是怎麼測的。A river, a hill and a map that is wrong: how Adventopia knows how far you can walk, and how it’s tested.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://waweiwoowu.github.io/adventopia/">
+<meta property="og:image" content="https://waweiwoowu.github.io/pictures/shared.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="五張牌，最前面那張可以玩。Five cards, and the one in front you can play.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://waweiwoowu.github.io/adventopia/">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../project.css">
+<script src="../app.js"></script>
+<script type="module" src="walks.js"></script>
+</head>
+<body class="project green">
+
+<nav>
+  <a href="../"><span class="zh">← 所有作品</span><span class="en">← All my work</span></a>
+  <div class="switches">
+    <button type="button" id="language"><span class="zh" lang="en">English</span><span class="en" lang="zh-Hant-TW">中文</span></button>
+    <button type="button" id="night" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g class="if-day"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g><path class="if-night" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      <span class="unseen"><span class="zh">夜晚</span><span class="en">Night</span></span>
+    </button>
+  </div>
+</nav>
+
+<main>
+<header class="top">
+  <h1>Adventopia</h1>
+  <p><span class="zh">放假想出門？讓機器人抽一個地方。</span><span class="en">A day off and no plan? Let chance pick a place.</span></p>
+  <p class="with">Python · SQLite · OpenStreetMap</p>
+  <p class="ways"><a class="go" href="../#station"><span class="zh">抽一個捷運站</span><span class="en">Draw a metro station</span></a> <a href="https://github.com/waweiwoowu/adventopia"><span class="zh">看程式碼</span><span class="en">See the code</span></a></p>
+</header>
+
+<p class="lead"><span class="zh">一個 Telegram 機器人，替你抽一個大台北的捷運站、一座郊山，或半天的行程。這一頁說它怎麼知道你走不走得到，又是怎麼測的。</span><span class="en">A Telegram bot that draws a metro station, a hike or half a day out around Taipei. This page is about how it knows how far you can walk, and how it’s tested.</span></p>
+
+<section>
+  <h2><span class="zh">地圖上很近，不代表走得到</span><span class="en">Near on the map isn’t near on foot</span></h2>
+  <p><span class="zh">每個車站，它只推薦走路 15 分鐘內到得了的地方。聽起來很簡單，畫個圓就好。但直線會騙人：</span><span class="en">For each station, it only suggests what is within 15 minutes on foot. That sounds easy: just draw a circle. But straight lines mislead:</span></p>
+  <div id="walks" hidden>
+    <div class="choices">
+      <button type="button" data-walk="muzha" aria-pressed="false"><span class="zh">木柵站<wbr>到貓空纜車</span><span class="en">Muzha to the gondola</span></button>
+      <button type="button" data-walk="gongguan" aria-pressed="false"><span class="zh">公館站<wbr>到寶藏巖</span><span class="en">Gongguan to Treasure Hill</span></button>
+      <button type="button" data-walk="danjin" aria-pressed="false"><span class="zh">淡金鄧公站<wbr>到櫻花大道</span><span class="en">Danjin Denggong to the cherry trees</span></button>
+    </div>
+    <div class="walk">
+      <figure>
+        <div class="ground" aria-hidden="true"></div>
+        <figcaption class="small"><span class="zh">地圖 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a></span><span class="en">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span></figcaption>
+      </figure>
+      <div class="told">
+        <button type="button" id="go"><span data-go="on"><span class="zh">走走看</span><span class="en">Walk there</span></span><span data-go="again" hidden><span class="zh">再看一次直線</span><span class="en">Back to the line</span></span></button>
+        <div role="status">
+      <div data-told="muzha" hidden>
+        <p><span class="zh">直線 403 公尺，看起來五分鐘就到。</span><span class="en">403 m in a straight line. That looks like five minutes.</span></p>
+        <p class="really" hidden><span class="zh">走路要 23 分鐘，1.9 公里。中間隔著景美溪，要繞到萬壽橋才過得去。所以在木柵站，它不會提到纜車。到了下一站動物園站，它才會說。</span><span class="en">On foot it’s 23 minutes, and 1.9 km. The Jingmei River lies between, and the way goes round by Wanshou Bridge. So at Muzha, the bot doesn’t mention the gondola. One stop further on, at Taipei Zoo, it does.</span></p>
+      </div>
+      <div data-told="gongguan" hidden>
+        <p><span class="zh">直線 508 公尺，看起來六分鐘就到。</span><span class="en">508 m in a straight line. That looks like six minutes.</span></p>
+        <p class="really" hidden><span class="zh">走路要 13 分鐘，1.1 公里。中間有小觀音山，路從山腳繞過去。還在 15 分鐘內，所以它會推薦，也會寫明要走 13 分鐘。</span><span class="en">On foot it’s 13 minutes, and 1.1 km. A hill lies between, and the way goes round its foot. That’s still within 15 minutes, so the bot suggests it, and says that it takes 13.</span></p>
+      </div>
+      <div data-told="danjin" hidden>
+        <p><span class="zh">直線 87 公尺，看起來一分鐘就到。</span><span class="en">87 m in a straight line. That looks like one minute.</span></p>
+        <p class="really" hidden><span class="zh">照地圖走，要 33 分鐘，2.7 公里。但這次錯的是地圖：櫻花在上面那條路，車站樓上就有出口通到那裡，地圖卻沒有把兩條路接起來。量得再仔細，也只能和地圖一樣準。</span><span class="en">By the map, it’s 33 minutes, and 2.7 km. But this time the map is wrong. The cherry trees are on the road above, and the station has an exit up there, but the map doesn’t connect the two roads. However well you measure, it’s only as good as the map.</span></p>
+      </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p id="no-walks"><span class="zh">這裡本來有三張地圖，但現在載入不了。</span><span class="en">Three maps belong here, but they can’t be loaded right now.</span></p>
+  <p><span class="zh">所以每段路都用 OSRM 量，它只走 OpenStreetMap 上真的能走的路。人只決定機器量不出來的事：那個地方值不值得去。</span><span class="en">So every walk is measured with OSRM, which only takes ways that are really on OpenStreetMap. People decide what no machine can measure: whether a place is worth the trip.</span></p>
+</section>
+
+<section>
+  <h2><span class="zh">什麼時候叫你上山</span><span class="en">When it sends you up a hill</span></h2>
+  <div class="beside">
+    <div>
+      <p><span class="zh">它先看今天，再看明天和後天，哪一天先適合就選哪一天：</span><span class="en">It looks at today, then at tomorrow and the day after, and takes the first day that will do:</span></p>
+      <ul>
+        <li><b><span class="zh">天黑。</span><span class="en">Dark.</span></b> <span class="zh">日落前半小時，你要已經下山。</span><span class="en">You’re down half an hour before sunset.</span></li>
+        <li><b><span class="zh">打雷，或有大雨特報、颱風警報。</span><span class="en">Thunder, or a warning of heavy rain or a typhoon.</span></b> <span class="zh">從那時候起，當天就不走了，因為雨停之後，步道還是很糟。</span><span class="en">That ends the day, since the trails stay bad after it.</span></li>
+        <li><b><span class="zh">下雨。</span><span class="en">Rain.</span></b> <span class="zh">降雨機率到 70%，就先在三天裡找不下雨的時段。</span><span class="en">At 70% or more, it first looks for dry hours on all three days.</span></li>
+        <li><b><span class="zh">岩石和繩索。</span><span class="en">Rock and ropes.</span></b> <span class="zh">可能下雨，或有任何警報，就不抽這種山。</span><span class="en">Those hikes are out when rain is likely, or under any warning.</span></li>
+        <li><b><span class="zh">不知道。</span><span class="en">Not knowing.</span></b> <span class="zh">查不到預報，就當作不行。</span><span class="en">A forecast that it can’t read counts as a no.</span></li>
+      </ul>
+      <p><span class="zh">每座山都附一張路線圖：怎麼走、經過哪裡，每爬升 20 公尺畫一條線。它就是一張圖片，所以打開過一次，到了沒訊號的山上也還在。</span><span class="en">Each hike comes with a map: the way, its stops, and a line for every 20 metres up. It’s just a picture, so once you’ve opened it, it’s still there on a hill without signal.</span></p>
+    </div>
+    <figure>
+      <img src="hike.jpg" alt="" width="720" height="900" loading="lazy">
+      <figcaption class="small"><span class="zh">軍艦岩：從石牌走到新北投</span><span class="en">Over Battleship Rock, from Shipai to Xinbeitou</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2><span class="zh">不知道的事，它會說</span><span class="en">What it doesn’t know, it says</span></h2>
+  <p><span class="zh">車站附近的地方現在有沒有開，步道今天能不能走，沒有人查過。所以每次抽到，它都會直接寫「沒有查」，再告訴你去哪裡看。</span><span class="en">Nobody checked whether a place near the station is open now, or a trail today. So every draw says just that, and where you can look.</span></p>
+  <p><span class="zh">它也不需要知道你是誰：不存名字，也不存你在哪裡。</span><span class="en">Nor does it need to know who you are. It keeps no names, and not where you are.</span></p>
+</section>
+
+<section>
+  <h2><span class="zh">按鈕自己記得</span><span class="en">The button remembers</span></h2>
+  <p><span class="zh">每個按鈕都自己帶著要做的事：哪個點子、哪一天、改哪個計畫，像是 <code>h@20270102~12</code>。所以機器人不用替每則訊息記住什麼，重新啟動之後，舊訊息的按鈕照樣能按。</span><span class="en">Each button carries what it does: which idea, on which day, and the plan that it changes, such as <code>h@20270102~12</code>. So the bot keeps nothing for a message, and old buttons still work after a restart.</span></p>
+  <p><span class="zh">整個機器人就是一個程式和一個 SQLite 檔案。它自己去問 Telegram 有沒有新訊息，所以不用對外開任何連接埠。</span><span class="en">The whole bot is one process and one SQLite file. It asks Telegram for news by itself, so it needs no open port.</span></p>
+</section>
+
+<section>
+  <h2><span class="zh">怎麼測</span><span class="en">How it’s tested</span></h2>
+  <p><span class="zh">一個腳本做出要上線的 Docker 映像檔，放進一個沒有出口的網路。旁邊的替身同時扮演 Telegram、氣象署和其他所有來源，像真人一樣打字、按按鈕，再檢查每一個回答：</span><span class="en">One script builds the Docker image and starts it on a network with no way out. Next to it, a stand-in plays Telegram, the weather office and all the other sources. It writes and taps as people would, and checks every answer:</span></p>
+  <ul>
+    <li><b><span class="zh">抽上千次。</span><span class="en">Over a thousand draws.</span></b> <span class="zh">車站、山和半日遊都抽，有好天氣、有暴風雨，也有查不到預報的時候。</span><span class="en">It draws stations, hikes and half days, in fine weather, in storms and without a forecast.</span></li>
+    <li><b><span class="zh">什麼都出錯。</span><span class="en">All that can go wrong.</span></b> <span class="zh">資料來源全斷、機器人中途重新啟動、按到早就不在的按鈕，還有陌生人找上門。</span><span class="en">No source answers, the bot restarts in between, somebody taps a button that is long gone, and strangers try to get in.</span></li>
+  </ul>
+  <p><span class="zh">全部跑完大約一分鐘。</span><span class="en">All of it takes about a minute.</span></p>
+</section>
+
+<section>
+  <h2><span class="zh">資料每個月重做一次</span><span class="en">The data is made again every month</span></h2>
+  <p><span class="zh">每個月一號，GitHub 會把地圖、景點、步道和公車都重新下載，再全部量一次。有地方關了，或有步道不能走了，它就開一個 pull request 給我看。新的景點要先有人給過星星，才會被抽到。</span><span class="en">On the first of every month, GitHub downloads the map, the sights, the trails and the buses again, and measures everything anew. If a place has closed, or a trail no longer works, it opens a pull request for me. A new sight isn’t shown until a person has rated it.</span></p>
+</section>
+
+<section>
+  <h2><span class="zh">開一個自己的</span><span class="en">Run your own</span></h2>
+  <p><span class="zh">我的機器人只開放給朋友，但程式碼是公開的，用 MIT 授權。有 Docker 的話，<a href="https://github.com/waweiwoowu/adventopia#run-your-own">四個步驟</a>就能開一個自己的。想看得更深，從<a href="https://github.com/waweiwoowu/adventopia/blob/main/docs/architecture.md">架構</a>開始。</span><span class="en">My bot is only for my friends, but the code is open, under the MIT licence. With Docker, it takes <a href="https://github.com/waweiwoowu/adventopia#run-your-own">four steps</a> to have your own. To look deeper, start with <a href="https://github.com/waweiwoowu/adventopia/blob/main/docs/architecture.md">the architecture</a>.</span></p>
+</section>
+</main>
+
+<footer>
+  <p class="small"><span class="zh">三張地圖和步行時間來自 © OpenStreetMap 貢獻者的資料，以 <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> 授權。步道圖還用了內政部的 20 公尺地形模型。這裡和捷運公司、縣市政府都沒有關係。</span><span class="en">The three maps and the walks are made from the data of the © OpenStreetMap contributors, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. The map of the hike also uses the terrain model of Taiwan’s Interior Ministry. This has no tie to the metro companies or the cities.</span></p>
+</footer>
+
+</body>
+</html>

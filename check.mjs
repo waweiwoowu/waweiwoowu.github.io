@@ -1,9 +1,9 @@
 // The one command that proves the site: node check.mjs
 //
 // It opens the pages in the Chrome or Edge of this PC and uses them as people do, with a mouse, a finger and a keyboard.
-// It plays whole rounds of Avalon, draws every station, and changes every secret on the page of Boardless. It also tries
-// every link, and looks for names that must not be in this repo. With --pictures it also takes pictures of the pages, into
-// screenshots/.
+// It plays whole rounds of Avalon, draws every station, changes every secret on the page of Boardless and takes every walk on
+// that of Adventopia. It also tries every link, and looks for names that must not be in this repo. With --pictures it also
+// takes pictures of the pages, into screenshots/.
 import {execFile} from 'node:child_process';
 import {existsSync, mkdirSync, readFileSync} from 'node:fs';
 import {promisify} from 'node:util';
@@ -18,7 +18,7 @@ process.chdir(import.meta.dirname);
 /** The repos of the owner that may be named here. Any other one stays out, and docs/brief.md says so. */
 const NAMED = ['waweiwoowu.github.io', 'boardless-bot', 'adventopia', 'kpop-galaxy', 'youtube-media-downloader', 'media-fetcher', 'hanabi-iamjeff'];
 /** The pages: the one with the cards, and those of single projects. */
-const PAGES = ['', 'boardless/'];
+const PAGES = ['', 'boardless/', 'adventopia/'];
 const PC = {width: 1280, height: 900};
 const PHONE = {width: 360, height: 740, touch: true};
 /** Each visitor has the font of their own system. This is about as wide as they get. */
@@ -34,7 +34,7 @@ const files = listed.split('\n').filter((file) => file && existsSync(file)).map(
 const drawn = () => new Promise((resolve, reject) => {
   const until = Date.now() + 5000;
   const look = () => {
-    const last = document.getElementById('numbers') ?? document.getElementById('seats');
+    const last = document.querySelector('#numbers, #seats, #walks');
     if (!last.hidden) resolve();
     else if (Date.now() > until) reject(new Error(`#${last.id} was not there after 5 seconds`));
     else setTimeout(look, 30);
@@ -55,8 +55,9 @@ const faintest = (inside) => {
   const walk = document.createTreeWalker(document.querySelector(inside), NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const one = walk.currentNode.parentElement;
-    // On a picture there is no one color to compare with. Those texts are white on a dark veil.
-    if (!walk.currentNode.data.trim() || !one.checkVisibility() || one.closest('.front, .top, .head, .unseen')) continue;
+    // On a picture there is no one color to compare with. Those texts are white on a dark veil, and a name on a map has a
+    // light or a dark edge around it.
+    if (!walk.currentNode.data.trim() || !one.checkVisibility() || one.closest('.front, .top, .head, .unseen, .ground')) continue;
     let under = one;
     while (under && (parts(getComputedStyle(under).backgroundColor)[3] ?? 1) === 0) under = under.parentElement;
     const [a, b] = [light(getComputedStyle(one).color), light(getComputedStyle(under ?? document.body).backgroundColor)].sort((x, y) => y - x);
@@ -110,7 +111,7 @@ const checks = {
       page.leave();
       return pairs;
     }));
-    return `${counts.join(' and ')} texts`;
+    return `${counts.join(', ')} texts`;
   },
 
   async 'links'(problem) {
@@ -118,11 +119,13 @@ const checks = {
     for (const [file, text] of files) if (/\.(html|md)$/.test(file)) for (const [url] of text.matchAll(/https?:\/\/[^\s"'<>)\]`]+/g)) found.set(url.replace(/[.,]$/, ''), file);
     // This repo and its site are there as soon as anybody can read this. Before that, they aren't.
     const urls = [...found.keys()].filter((url) => !/^https:\/\/(waweiwoowu\.github\.io|github\.com\/waweiwoowu\/waweiwoowu\.github\.io)|^http:\/\/(127|localhost)/.test(url));
-    // 429 is a site that is asked too much at the moment, often by others on GitHub's machines. That's no dead link.
+    // OpenStreetMap turns away a program that doesn't say what it is. 429 can also be a site that is asked too much at the
+    // moment, often by others on GitHub's machines. That's no dead link.
+    const headers = {'User-Agent': 'link-check/1.0'};
     const busy = [];
     await Promise.all(urls.map(async (url) => {
       let answer;
-      for (let i = 0; i < 3 && !answer?.ok && answer?.status !== 429; i++) answer = await fetch(url, {signal: AbortSignal.timeout(12_000)}).catch((error) => ({status: error.cause?.code ?? error.name}));
+      for (let i = 0; i < 3 && !answer?.ok && answer?.status !== 429; i++) answer = await fetch(url, {headers, signal: AbortSignal.timeout(12_000)}).catch((error) => ({status: error.cause?.code ?? error.name}));
       if (answer.status === 429) busy.push(new URL(url).host);
       else if (!answer.ok) problem(`${found.get(url)}: ${url} answers ${answer.status}`);
     }));
@@ -247,23 +250,33 @@ const checks = {
       for (const text of [...wrong, ...await look('back')]) problem(`${width} px, ${language}${font && ', wide font'}: ${text}`);
       page.leave();
     }));
-    await Promise.all(looks.map(async ({width, language, font}) => {
-      const page = await visit(problem, {width, height: 800, calm: true}, `boardless/?lang=${language}`);
+    await Promise.all(PAGES.slice(1).flatMap((address) => looks.map(async ({width, language, font}) => {
+      const page = await visit(problem, {width, height: 800, calm: true}, `${address}?lang=${language}`);
       await page.run((font) => { document.body.style.fontFamily = font; }, font);
       const wrong = await page.run(() => {
         const wrong = [];
         const look = (when) => {
           if (document.documentElement.scrollWidth > innerWidth) wrong.push(`the page is ${document.documentElement.scrollWidth} px wide${when}`);
-          for (const one of document.querySelectorAll('nav, .top, .top *, section *')) if (one.clientWidth && one.scrollWidth > one.clientWidth + 1) wrong.push(`"${one.textContent.trim().slice(0, 30)}" is cut off${when}`);
+          for (const one of document.querySelectorAll('nav, .top, .top *, section :not(.ground, .ground *)')) if (one.clientWidth && one.scrollWidth > one.clientWidth + 1) wrong.push(`"${one.textContent.trim().slice(0, 30)}" is cut off${when}`);
+          // A phone shows only the middle of a map. Each name has to be in there, and none on another.
+          const box = (one) => one.getBoundingClientRect();
+          const names = [...document.querySelectorAll('.ground text')].filter((one) => one.checkVisibility());
+          const edge = names.length && box(names[0].closest('.ground'));
+          names.forEach((one, i) => {
+            const [a, text] = [box(one), one.textContent];
+            if (a.left < edge.left || a.right > edge.right || a.top < edge.top || a.bottom > edge.bottom) wrong.push(`"${text}" is cut off on the map${when}`);
+            // The boxes are higher than the letters.
+            for (const other of names.slice(i + 1)) { const b = box(other); if (a.left < b.right && b.left < a.right && a.top + 4 < b.bottom && b.top + 4 < a.bottom) wrong.push(`"${text}" and "${other.textContent}" are on each other${when}`); }
+          });
         };
         look('');
-        for (const button of document.querySelectorAll('[data-secret]')) { button.click(); look(` after "${button.dataset.secret}"`); }
+        for (const button of document.querySelectorAll('[data-secret], [data-walk]')) { button.click(); document.getElementById('go')?.click(); look(` after "${button.textContent}"`); }
         return wrong;
       });
-      for (const text of wrong) problem(`boardless, ${width} px, ${language}${font && ', wide font'}: ${text}`);
+      for (const text of wrong) problem(`${address} ${width} px, ${language}${font && ', wide font'}: ${text}`);
       page.leave();
-    }));
-    return `${looks.length * 2} looks, from 320 to 1280 px`;
+    })));
+    return `${looks.length * PAGES.length} looks, from 320 to 1280 px`;
   },
 
   async 'the texts stand out, day and night'(problem) {
@@ -272,7 +285,7 @@ const checks = {
       await page.run(turnAll);
       const theme = await page.run(() => {
         for (const more of document.querySelectorAll('details')) more.open = true;
-        document.querySelector('[data-secret]')?.click();
+        document.querySelector('[data-secret], #go')?.click();
         return document.documentElement.dataset.theme;
       });
       const lowest = await page.run(faintest, 'body');
@@ -326,9 +339,11 @@ const checks = {
     await page.open(server.url);
     await page.run(drawn);
     await expect('after loading again', 'en', 'night');
-    await page.open(`${server.url}boardless/`);
-    await page.run(drawn);
-    await expect('on the page of Boardless', 'en', 'night');
+    for (const address of PAGES.slice(1)) {
+      await page.open(server.url + address);
+      await page.run(drawn);
+      await expect(`on /${address}`, 'en', 'night');
+    }
     page.leave();
     // Who came by a link to the English page gets English on the next one too, but a choice of their own counts for more.
     const guest = await visit(problem, {...PC, calm: true}, 'boardless/?lang=en');
@@ -338,7 +353,7 @@ const checks = {
     if (await language('?lang=en') !== 'en') problem('a link to the English page shows Chinese');
     if (await language('boardless/') === 'en') problem('a link to the English page counts more than the choice before');
     guest.leave();
-    return 'Chinese and day at first, English and night after, on both pages';
+    return 'Chinese and day at first, English and night after, on every page';
   },
 
   async 'without scripts'(problem) {
@@ -355,11 +370,13 @@ const checks = {
     });
     wrong.forEach(problem);
     page.leave();
-    const project = await visit(problem, {...PHONE, scripts: false}, 'boardless/');
-    const there = await project.run(() => [...document.querySelectorAll('h2, #no-seats')].every((one) => one.checkVisibility()) && ![...document.querySelectorAll('#seats, .switches')].some((one) => one.checkVisibility()));
-    if (!there) problem('the page of Boardless doesn\'t say that the phones are missing, or something else is');
-    project.leave();
-    return 'both sides can be read, and the page of Boardless';
+    for (const address of PAGES.slice(1)) {
+      const project = await visit(problem, {...PHONE, scripts: false}, address);
+      const there = await project.run(() => [...document.querySelectorAll('h2, #no-seats, #no-walks')].every((one) => one.checkVisibility()) && ![...document.querySelectorAll('#seats, #walks, .switches')].some((one) => one.checkVisibility()));
+      if (!there) problem(`/${address} doesn't say what is missing without scripts, or something else is`);
+      project.leave();
+    }
+    return 'both sides can be read, and the pages of the projects';
   },
 
   async 'rounds of Avalon, played to the end'(problem) {
@@ -554,6 +571,87 @@ const checks = {
     return `${Object.keys(secrets).length} secrets, by mouse, finger and keyboard, and on to a round of Avalon`;
   },
 
+  async 'the walks, in a straight line and on foot'(problem) {
+    const {walks} = JSON.parse(readFileSync('site/adventopia/walks.json', 'utf8'));
+    // What the page says about the bot has to be so: by its newest data, 寶藏巖 is as far as on the map here, and the gondola
+    // is near 動物園 but not near 木柵.
+    const {stations, places} = JSON.parse(readFileSync('site/stations.json', 'utf8'));
+    const far = (station, place) => stations.find(({name}) => name === station)?.walks.find(([id]) => places[id].name.startsWith(place))?.[1];
+    if (far('公館', '寶藏巖') !== walks.find(({id}) => id === 'gongguan').minutes) problem(`Adventopia has 寶藏巖 ${far('公館', '寶藏巖')} minutes from 公館`);
+    if (far('木柵', '貓空纜車') || !far('動物園', '貓空纜車')) problem(`Adventopia has the gondola ${far('木柵', '貓空纜車')} minutes from 木柵, and ${far('動物園', '貓空纜車')} from 動物園`);
+
+    // The line is as the crow flies, and both go at 5 km/h, as Adventopia's do.
+    const looks = (metres) => Math.round(metres / 5000 * 60);
+    const numbers = {zh: ['零', '一', '兩', '三', '四', '五', '六'], en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six']};
+    const visits = [{by: 'mouse', size: PC, language: 'zh'}, {by: 'finger', size: {...PHONE, dark: true}, language: 'en'}, {by: 'keyboard', size: {...PC, calm: true}, language: 'en', keys: true}];
+    await Promise.all(visits.map(async ({by, size, language, keys}) => {
+      const report = (text) => problem(`by ${by}: ${text}`);
+      const page = await visit(report, size, `adventopia/?lang=${language}`);
+      const press = async (what) => {
+        const at = await page.run((what, keys) => {
+          const button = document.querySelector(what);
+          button.scrollIntoView({block: 'center'});
+          if (keys) button.focus();
+          const {left, top, width, height} = button.getBoundingClientRect();
+          return {x: left + width / 2, y: top + height / 2, height};
+        }, what, Boolean(keys));
+        if (at.height < 44) report(`${what} is only ${at.height} px high`);
+        await (keys ? page.press('Enter') : page.hit(at.x, at.y));
+        await page.run(still);
+      };
+      const see = () => page.run(() => {
+        const part = (name) => document.querySelector(`.ground ${name}`);
+        const length = (one) => { const copy = one.cloneNode(); copy.removeAttribute('pathLength'); return copy.getTotalLength(); };
+        const ends = (one) => [0, 1].map((share) => one.getPointAtLength(one.getTotalLength() * share)).map(({x, y}) => [x, y]);
+        const way = part('.route:not(.edge)');
+        const style = getComputedStyle(way);
+        return {
+          pressed: [...document.querySelectorAll('[data-walk][aria-pressed="true"]')].map((button) => button.dataset.walk).join(),
+          text: document.querySelector('.told [role="status"]').innerText.replace(/\s+/g, ' ').trim(),
+          button: document.getElementById('go').innerText,
+          way: style.visibility === 'visible' && parseFloat(style.strokeDashoffset) === 0,
+          straight: length(part('.straight')), onFoot: length(way), from: ends(way), to: ends(part('.straight')),
+        };
+      });
+      const words = (walk, walked) => {
+        const km = (walk.metres / 1000).toFixed(1);
+        const first = language === 'zh' ? [`直線 ${walk.straight} 公尺`, `${numbers.zh[looks(walk.straight)]}分鐘就到`] : [`${walk.straight} m in a straight line`, `like ${numbers.en[looks(walk.straight)]} minute`];
+        return walked ? [...first, ...(language === 'zh' ? [`${walk.minutes} 分鐘`, `${km} 公里`] : [`${walk.minutes} minutes`, `${km} km`])] : first;
+      };
+      const expect = async (when, walk, walked) => {
+        const seen = await see();
+        if (seen.pressed !== walk.id) report(`${when}, "${seen.pressed}" is pressed`);
+        if (seen.way !== walked) report(`${when}, the way is ${seen.way ? '' : 'not '}there`);
+        for (const one of words(walk, walked)) if (!seen.text.includes(one)) report(`${when}, the page doesn't say "${one}", but "${seen.text}"`);
+        if (!walked && seen.text.includes(`${walk.minutes} `)) report(`${when}, the page already says how long it takes`);
+        // The drawing is as long as the walk, and goes from the one place to the other. Maps have their own small errors.
+        if (Math.abs(seen.straight * walk.unit / walk.straight - 1) > 0.03 || Math.abs(seen.onFoot * walk.unit / walk.metres - 1) > 0.03) report(`${when}, the lines are ${Math.round(seen.straight * walk.unit)} and ${Math.round(seen.onFoot * walk.unit)} m long`);
+        seen.from.forEach(([x, y], i) => { const off = Math.hypot(x - seen.to[i][0], y - seen.to[i][1]) * walk.unit; if (off > 30) report(`${when}, the way ends ${Math.round(off)} m from the place`); });
+        return seen.button;
+      };
+      // The licence of the map asks for this, where people see it.
+      if (!await page.run(() => [...document.querySelectorAll('.walk figcaption a')].some((link) => link.checkVisibility() && link.href === 'https://www.openstreetmap.org/copyright'))) report('the map doesn\'t say that it comes from OpenStreetMap');
+      const button = await expect('at first', walks[0], false);
+      for (const walk of [...walks.slice(1), walks[0]]) {
+        await press(`[data-walk="${walk.id}"]`);
+        await expect(`after ${walk.id}`, walk, false);
+        await press('#go');
+        if (await expect(`on foot, ${walk.id}`, walk, true) === button) report('the button doesn\'t say that it goes back');
+      }
+      await press('#go');
+      if (await expect('after going back', walks[0], false) !== button) report('the button doesn\'t offer the walk again');
+      // From here to a station, which is drawn at once, but not again when the page is loaded anew.
+      if (!keys) {
+        await page.run(() => document.querySelector('.ways .go').click());
+        for (let i = 0; i < 50 && !await page.run(() => Boolean(document.querySelector('#station[open] .sign')?.checkVisibility())).catch(() => false); i++) await new Promise((resolve) => { setTimeout(resolve, 100); });
+        const station = await page.run(() => ({open: document.getElementById('station')?.open, name: document.querySelector('#station .sign h3')?.innerText, hash: location.hash}));
+        if (!station.open || !station.name || station.hash) report(`"Draw a metro station" leads to ${JSON.stringify(station)}`);
+      }
+      page.leave();
+    }));
+    return `${walks.length} walks, by mouse, finger and keyboard, and on to a station`;
+  },
+
   async 'what doesn\'t load says so'(problem) {
     const own = await serve();
     const page = await browser.newPage({...PC, calm: true});
@@ -574,7 +672,11 @@ const checks = {
       return document.querySelector('#station .chat').innerText.trim();
     });
     if (!station.startsWith('車站沒載入成功') || station.includes('\n')) problem(`without the stations, the window says "${station}"`);
-    return 'the game and the stations, and nothing else is in the window then';
+    const walks = await browser.newPage({...PHONE, before: 'window.fetch = () => Promise.reject(new Error("no connection"))'});
+    await walks.open(`${server.url}adventopia/`);
+    await walks.run(() => new Promise((resolve) => { setTimeout(resolve, 300); }));
+    if (!await walks.run(() => document.getElementById('no-walks').checkVisibility() && !document.getElementById('walks').checkVisibility())) problem('without the maps, the page of Adventopia doesn\'t say so');
+    return 'the game, the stations and the maps, and nothing else is there then';
   },
 
   async 'what Avalon says, and who wins'(problem) {
@@ -639,7 +741,7 @@ async function turnByHand(problem, size) {
   return `${cards.length} cards, there and back`;
 }
 
-/** Of both sides of the page, of a round of Avalon at its first question, of a drawn station, and of the page of Boardless. */
+/** Of both sides of the page, of a round of Avalon at its first question, of a drawn station, and of the pages of the projects. */
 async function takePictures(problem) {
   mkdirSync('screenshots', {recursive: true});
   await Promise.all([['pc', PC], ['phone', PHONE]].flatMap(([name, size]) => [['zh', false, false], ['en', true, true]].map(async ([language, dark, turned]) => {
@@ -657,9 +759,11 @@ async function takePictures(problem) {
       look();
     }));
     await trip.picture(`screenshots/${name}-${language}-${dark ? 'night' : 'day'}-station.png`, {x: 0, y: await trip.run(() => scrollY), width: size.width, height: size.height});
-    const project = await visit(problem, {...size, calm: true, dark}, `boardless/?lang=${language}`);
-    if (turned) await project.run(() => document.querySelector('[data-secret="merlin"]').click());
-    await project.picture(`screenshots/${name}-${language}-${dark ? 'night' : 'day'}-boardless.png`);
+    for (const address of PAGES.slice(1)) {
+      const project = await visit(problem, {...size, calm: true, dark}, `${address}?lang=${language}`);
+      if (turned) await project.run(() => document.querySelector('[data-secret="merlin"], #go').click());
+      await project.picture(`screenshots/${name}-${language}-${dark ? 'night' : 'day'}-${address.slice(0, -1)}.png`);
+    }
   })));
   return 'in screenshots/';
 }
