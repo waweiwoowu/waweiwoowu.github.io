@@ -58,6 +58,19 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('start').addEventListener('click', () => play(({start}) => start()));
   document.getElementById('close').addEventListener('click', () => round.close());
 
+  // The same goes for the stations. Each press on the card draws another one. Once the script is here, nothing waits any
+  // more: the new station is there before the window is, and nobody sees the last one again for a moment.
+  const station = document.getElementById('station');
+  let script;
+  document.getElementById('draw').addEventListener('click', async () => {
+    station.showModal();
+    try {
+      script ??= await import('./station.js');
+      await script.draw();
+    } catch { document.getElementById('no-station').hidden = false; }
+  });
+  station.querySelector('.close').addEventListener('click', () => station.close());
+
   fetch('activity.json').then((answer) => (answer.ok ? answer.json() : Promise.reject(new Error(answer.status)))).then(drawYear).catch(() => { /* The page says that there are no numbers. */ });
 });
 

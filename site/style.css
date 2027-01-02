@@ -147,7 +147,7 @@ html:not(.js) .back { margin-top: 8px; }
   .card:hover .front img { transform: scale(1.04); }
 }
 
-/* A round of Avalon, in a window like a chat: the message at the bottom, and its buttons right under it. */
+/* A round of Avalon, or a drawn station, in a window like a chat: the message at the bottom, its buttons right under it. */
 .round { width: min(440px, 100vw); height: min(700px, 100dvh - 48px); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: 24px; overflow: hidden; background: var(--page); color: var(--ink); }
 .round[open] { display: flex; flex-direction: column; }
 .round::backdrop { background: #0a0d2ab3; }
@@ -166,18 +166,49 @@ html:not(.js) .back { margin-top: 8px; }
 .message span { display: block; border-radius: 6px; white-space: pre-wrap; }
 .new { animation: new 2.5s; }
 @keyframes new { from { background: #ffb61f73; } }
-/* Without the game, only the message about that. */
+
+/* A station as on a platform: its name, and its lines in their colors. It slides in like a train. */
+.sign { flex: none; margin-block: auto; border-radius: 18px; overflow: hidden; background: var(--sheet); text-align: center; line-height: 1.35; }
+.sign:focus-visible { outline-offset: -3px; }
+.sign > * { animation: arrive .5s cubic-bezier(.2, .8, .3, 1); }
+@keyframes arrive { from { opacity: 0; transform: translateX(40px); } }
+.sign h3 { padding: 18px 16px 0; font-size: clamp(1.5rem, 7.5vw, 1.9rem); text-wrap: balance; overflow-wrap: anywhere; }
+.sign p { padding: 0 16px 16px; color: var(--soft); }
+.line { padding: 7px 16px; background: #4b5078; color: #fff; font-size: .9375rem; font-weight: 600; }
+.line b { margin-right: .6em; }
+.line + .line { border-top: 2px solid var(--sheet); }
+/* The light rails have no color of their own here. */
+[data-line="R"] { background: #e3002c; }
+[data-line="G"] { background: #008659; }
+[data-line="BL"] { background: #0070bd; }
+[data-line="A"] { background: #8246af; }
+[data-line="BR"] { background: #c48c31; color: #12152b; }
+[data-line="O"] { background: #f8b61c; color: #12152b; }
+[data-line="Y"] { background: #ffdb00; color: #12152b; }
+[data-line="LB"] { background: #79bce8; color: #12152b; }
+.places { padding-top: 6px; }
+.places ul { margin-bottom: 10px; padding: 0; list-style: none; }
+.places li { border-bottom: 1px solid var(--line); animation: arrive .5s cubic-bezier(.2, .8, .3, 1); }
+.places li a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding-block: 6px; line-height: 1.4; text-decoration: none; }
+.places b { text-decoration: underline; }
+.places small { flex: none; color: var(--soft); font-size: .8125rem; }
+.places .small { word-break: normal; }
+.food { display: contents; }
+.options a { display: grid; place-items: center; color: inherit; text-align: center; text-decoration: none; }
+.bubble .small + .small { margin-top: 4px; }
+
+/* Without the game or the stations, only the message about that. */
 .chat:has(#no-round:not([hidden])) :is(.how, .options) { display: none; }
-#no-round { margin-bottom: 16px; }
+#no-round, #no-station { margin-bottom: 16px; }
 .options { position: sticky; bottom: 0; display: grid; gap: 8px; padding-bottom: 16px; background: var(--page); }
 .options div { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
-.options button { min-height: 46px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--sheet); font-size: .9375rem; font-weight: 600; line-height: 1.3; touch-action: manipulation; }
+.options :is(button, a) { min-height: 46px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--sheet); font-size: .9375rem; font-weight: 600; line-height: 1.3; touch-action: manipulation; }
 .options .success { border-color: transparent; background: var(--yes); color: var(--on-yes); }
 .options .danger { border-color: transparent; background: var(--no); color: var(--on-no); }
 .options .picked { border-color: var(--link); box-shadow: inset 0 0 0 1px var(--link); }
 @media (any-hover: none) {
   /* Safari draws the keyboard's ring around what a script gives the focus to. With only a finger, nobody needs it. */
-  .round :is(.asks, .go):focus-visible { outline: none; }
+  .round :is(.asks, .go, .sign):focus-visible { outline: none; }
 }
 @media (max-width: 520px), (max-height: 520px) {
   /* On a phone it fills the screen, and the page behind it stands still. */
@@ -194,6 +225,10 @@ html:not(.js) .back { margin-top: 8px; }
   .chat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 10px 16px; }
   .bubble { margin: 0 0 16px; }
   .options { position: sticky; top: 0; bottom: auto; }
+  #station .chat { grid-auto-rows: max-content; }
+  #station :is(.sign, .places) { grid-column: 1; margin: 0; }
+  #station .places { margin-bottom: 16px; }
+  #station .options { grid-area: 1 / 2 / span 2; }
 }
 
 /* The GitHub year */

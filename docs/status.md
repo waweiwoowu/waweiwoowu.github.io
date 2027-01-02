@@ -1,12 +1,11 @@
 # Status
 
-**Runs now:** the page at <https://waweiwoowu.github.io/>, with five cards, a round of Avalon against four computer
-players, and the GitHub year. It has a picture for LINE, Telegram and others to show above a link. GitHub publishes it after
-every merge, and once a day with new numbers.
+**Runs now:** the page at <https://waweiwoowu.github.io/>, with five cards and the GitHub year. On two of the cards one
+can play a round of Avalon, and draw a metro station with what is near it. LINE, Telegram and others show a picture above
+a link to the page. GitHub publishes it after every merge, and once a day with new numbers and the newest stations.
 
 **Next,** one of these, which the owner chooses:
 
-- **Draw a station on the page:** a button on Adventopia's card gives a metro station in Taipei and what is near it.
 - **A page for a project,** for what doesn't fit on its card.
 - **Werewolf on the page too,** the way Avalon is there now.
 
