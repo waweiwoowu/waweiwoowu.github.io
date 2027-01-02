@@ -6,10 +6,10 @@ import {cardFor, DEFAULT_SETTINGS, deriveRng, isRejection, merlinGuess, rules, t
 Array.prototype.with ??= function (i, value) { return Object.assign([...this], {[i]: value}); };
 
 const ME = 1;
-const NAMES = {zh: ['你', '小鈴', '阿雷', '小葵', '小荷'], en: ['You', 'Bell', 'Ray', 'Sunny', 'Lily']};
+export const NAMES = {zh: ['你', '小鈴', '阿雷', '小葵', '小荷'], en: ['You', 'Bell', 'Ray', 'Sunny', 'Lily']};
 const PLAYERS = NAMES.zh.length;
 /** As Boardless plays it, without its one house rule: that a leader may take a team back. */
-const SETTINGS = {...DEFAULT_SETTINGS, withdraw: false};
+export const SETTINGS = {...DEFAULT_SETTINGS, withdraw: false};
 
 /** What to do with a role, for whoever plays for the first time. What the role knows, Boardless says. */
 const HINTS = {

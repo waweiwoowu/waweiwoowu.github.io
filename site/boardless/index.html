@@ -1,0 +1,122 @@
+<!doctype html>
+<!-- Every text stands here twice: .zh and, right after it, .en. The script only says which of the two shows. -->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Boardless · waweiwoowu</title>
+<meta name="description" content="換掉一個秘密，看誰會發現：Boardless 是怎麼做的，又是怎麼測的。Change a secret, and see who notices: how Boardless is made, and how it’s tested.">
+<meta property="og:title" content="Boardless">
+<meta property="og:description" content="換掉一個秘密，看誰會發現：Boardless 是怎麼做的，又是怎麼測的。Change a secret, and see who notices: how Boardless is made, and how it’s tested.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://waweiwoowu.github.io/boardless/">
+<meta property="og:image" content="https://waweiwoowu.github.io/pictures/shared.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="五張牌，最前面那張可以玩。Five cards, and the one in front you can play.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://waweiwoowu.github.io/boardless/">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../project.css">
+<script src="../app.js"></script>
+<script type="module" src="seats.js"></script>
+</head>
+<body class="project blue">
+
+<nav>
+  <a href="../"><span class="zh">← 所有作品</span><span class="en">← All my work</span></a>
+  <div class="switches">
+    <button type="button" id="language"><span class="zh" lang="en">English</span><span class="en" lang="zh-Hant-TW">中文</span></button>
+    <button type="button" id="night" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g class="if-day"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g><path class="if-night" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      <span class="unseen"><span class="zh">夜晚</span><span class="en">Night</span></span>
+    </button>
+  </div>
+</nav>
+
+<main>
+<header class="top">
+  <h1>Boardless</h1>
+  <p><span class="zh">免帶桌遊，拿手機就能玩。機器人當主持人。</span><span class="en">Board games on your phones. The bot is the host.</span></p>
+  <p class="with">TypeScript · SQLite · Docker</p>
+  <p class="ways"><a class="go" href="../#round"><span class="zh">玩一局阿瓦隆</span><span class="en">Play a round of Avalon</span></a> <a href="https://github.com/waweiwoowu/boardless-bot"><span class="zh">看程式碼</span><span class="en">See the code</span></a></p>
+</header>
+
+<p class="lead"><span class="zh">一個 Telegram 機器人，帶朋友玩阿瓦隆、狼人殺和誰是臥底。大家拿出手機就好，其他的都交給它。這一頁說它是怎麼做的，又是怎麼測的。</span><span class="en">A Telegram bot that hosts Avalon, Werewolf and Who’s the Spy. Everybody takes out a phone, and the bot does the rest. This page is about how it’s made, and how it’s tested.</span></p>
+
+<section>
+  <h2><span class="zh">誰看得到什麼</span><span class="en">Who may see what</span></h2>
+  <p><span class="zh">這些遊戲都靠秘密。所以遊戲先替每個座位算好「你可以知道的事」，那個座位的畫面就只用這一份來畫。</span><span class="en">These games live on secrets. So for each seat, the game first works out what it may know. That seat’s screen is drawn from this, and from nothing else.</span></p>
+  <p><span class="zh">下面是五支手機，同一局阿瓦隆的同一刻。換掉一個秘密，看誰會發現：</span><span class="en">Here are five phones, at the same moment of one game of Avalon. Change a secret, and see who notices:</span></p>
+  <div id="seats" hidden>
+    <div class="secrets">
+      <button type="button" data-secret="vote" aria-pressed="false"><span class="zh">小鈴<wbr>改投反對</span><span class="en">Bell votes no instead</span></button>
+      <button type="button" data-secret="merlin" aria-pressed="false"><span class="zh">梅林和<wbr>忠臣互換</span><span class="en">Merlin and the Servant swap</span></button>
+      <button type="button" data-secret="evil" aria-pressed="false"><span class="zh">莫甘娜和<wbr>刺客互換</span><span class="en">Morgana and the Assassin swap</span></button>
+    </div>
+    <div class="answer" role="status">
+      <p data-answer=""><span class="zh">現在是投票的時候，有三個人投好了。</span><span class="en">It’s time to vote, and three of them have.</span></p>
+      <p data-answer="vote" hidden><span class="zh">只有小鈴看得出來。公布之前，其他人只知道小鈴投好了。</span><span class="en">Only Bell can tell. Until the votes are revealed, the others just know that Bell has voted.</span></p>
+      <p data-answer="merlin" hidden><span class="zh">除了互換的兩位，只有派西維爾看得出來。邪惡方看不出來，所以刺客最後只能用猜的。</span><span class="en">Besides the two, only Percival can tell. The evil ones can’t, so in the end the Assassin has to guess.</span></p>
+      <p data-answer="evil" hidden><span class="zh">除了互換的兩位，只有派西維爾看得出來。梅林知道哪兩位是邪惡方，但不知道誰是誰。</span><span class="en">Besides the two, only Percival can tell. Merlin knows which two are evil, but not who is who.</span></p>
+    </div>
+    <ol class="phones"></ol>
+  </div>
+  <p id="no-seats"><span class="zh">這裡本來有五支手機，但現在載入不了。</span><span class="en">Five phones belong here, but they can’t be loaded right now.</span></p>
+  <p><span class="zh">這不是示意圖，算的就是 Boardless 的程式碼。它最重要的測試也這麼做：在亂數玩出來的牌局裡換掉一個秘密，不該知道的人，看到的必須一模一樣。</span><span class="en">This is no mock-up: it runs Boardless’s own code. Its most important tests do the same, in games played at random. They change a secret, and whoever mustn’t know has to see exactly the same.</span></p>
+</section>
+
+<section>
+  <h2><span class="zh">一個遊戲，就是幾個純函式</span><span class="en">A game is a few pure functions</span></h2>
+  <dl>
+    <dt><code>decide</code></dt><dd><span class="zh">這一步可不可以？會發生什麼事？</span><span class="en">Is this move allowed, and what happens then?</span></dd>
+    <dt><code>evolve</code></dt><dd><span class="zh">讓它發生。</span><span class="en">Let it happen.</span></dd>
+    <dt><code>view</code></dt><dd><span class="zh">這個座位可以知道什麼？</span><span class="en">What may this seat know?</span></dd>
+  </dl>
+  <p><span class="zh">它們不碰網路、時鐘，也不碰資料庫。所以同一套程式碼能在 Telegram 上主持牌局，也能在這個網站上陪你玩一局。</span><span class="en">They don’t touch the network, the clock or the database. So the same code can host a table on Telegram, and play a round with you on this site.</span></p>
+  <p><span class="zh">每一步都先存成一筆紀錄，才送出訊息。機器人重新啟動時，就照紀錄把每一局走回原來的地方。只有任務牌不留：任務一結束，誰出了成功、誰出了失敗，就從紀錄裡擦掉。</span><span class="en">Each move is stored as an event before any message goes out. When the bot restarts, it replays the events, and every game is back where it was. Only quest cards don’t stay: once a quest is over, who played which is erased.</span></p>
+</section>
+
+<section>
+  <h2><span class="zh">會洩密的不只是字</span><span class="en">It isn’t only words that tell</span></h2>
+  <ul>
+    <li><b><span class="zh">響的手機。</span><span class="en">A phone that rings.</span></b> <span class="zh">在同一個房間玩狼人殺，到了晚上，活著的人看到同樣的字、同樣的按鈕，手機也一起響。</span><span class="en">When you play Werewolf in one room, everybody alive gets the same words and the same buttons at night, and their phones ring together.</span></li>
+    <li><b><span class="zh">一句「不行」。</span><span class="en">A “no”.</span></b> <span class="zh">「9 號你已經查驗過了」會讓旁邊的人知道你是預言家。所以在同一個房間裡，大家看到的都是同一句話，原因要自己按 👁 看。</span><span class="en">“You’ve already checked #9” would tell your neighbor that you’re the Seer. So in one room everybody gets the same words, and the reason is behind 👁.</span></li>
+    <li><b><span class="zh">時鐘。</span><span class="en">The clock.</span></b> <span class="zh">狼人太晚決定時，夜晚會延長，但以前只在女巫還沒行動時才延。看時鐘就知道女巫好了沒。現在一律延長。</span><span class="en">When the wolves decide late, the night gets longer. It used to do so only if the Witch hadn’t acted yet, and the clock gave that away. Now it always does.</span></li>
+    <li><b><span class="zh">想了多久。</span><span class="en">The time to think.</span></b> <span class="zh">AI 玩家每一步都等三到九秒，用抽的，和身分無關。</span><span class="en">An AI player takes three to nine seconds for a move, drawn at random, whatever its role.</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="zh">怎麼測</span><span class="en">How it’s tested</span></h2>
+  <ul>
+    <li><b><span class="zh">自己玩。</span><span class="en">It plays by itself.</span></b> <span class="zh">每次測試，三個遊戲都各用亂數玩完好幾百局，人數和規則都不同。每一局都要能結束，照紀錄重播也要走到同一個地方。</span><span class="en">In every test run, each of the three games is played hundreds of times at random, with more or fewer players and with different rules. Every game has to end, and its events have to replay to the same point.</span></li>
+    <li><b><span class="zh">整局的逐字稿。</span><span class="en">Whole games, word for word.</span></b> <span class="zh">腳本從開桌玩到結束，每個人收到的每一則訊息，都要和存檔一字不差。它很早就抓到一個漏洞：測試用的小遊戲，把某個人的秘密寫在大家都看得到的地方。</span><span class="en">Scripts play from the first command to the result, and every message that anybody gets has to match the copy on file. This caught a leak early on: the little test game showed one player’s secret to the whole table.</span></li>
+    <li><b><span class="zh">AI 先上場練習。</span><span class="en">AI players practice first.</span></b> <span class="zh">三個遊戲的 AI 玩家，都先和簡單的對手打過至少一百局，才坐上真的牌桌。</span><span class="en">The AI player of each game first played at least a hundred games against a simple opponent, and only then sat down at a real table.</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="zh">AI 玩家</span><span class="en">The AI players</span></h2>
+  <p><span class="zh">線上人不夠時，房主可以請 AI 補位。它拿到的就是那個座位看得到的，不多也不少。模型跑在我自己的網路裡，牌桌上說的話不會送到外面的 AI 服務。</span><span class="en">When an online table is short of players, the host can seat AI players. They get what their seat may see, no more and no less. The model runs on my own network, so no outside AI service hears what’s said at the table.</span></p>
+  <ul>
+    <li><span class="zh">在阿瓦隆裡，負責說話的模型不知道自己是什麼身分，所以不會說溜嘴。派誰、投什麼、出什麼牌，由寫好的規則決定。</span><span class="en">In Avalon, the model that talks isn’t told its own role, so it can’t let it slip. Written rules decide on teams, votes and quest cards.</span></li>
+    <li><span class="zh">在狼人殺裡，AI 狼人被逼問隊友是誰時，672 次裡有 17 次說了出來。現在這種句子會先被拿掉。</span><span class="en">In Werewolf, an AI wolf that was pressed about its pack named a teammate in 17 of 672 answers. Now such a sentence gets cut before anybody reads it.</span></li>
+    <li><span class="zh">問它是不是 AI，它不會否認。</span><span class="en">Ask one whether it’s an AI, and it won’t deny it.</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="zh">開一個自己的</span><span class="en">Run your own</span></h2>
+  <p><span class="zh">我的機器人只開放給朋友，但程式碼是公開的，用 MIT 授權。有一台不關機的電腦和 Docker，<a href="https://github.com/waweiwoowu/boardless-bot#run-your-own">五個步驟</a>就能開一個自己的。想看得更深，從<a href="https://github.com/waweiwoowu/boardless-bot/blob/main/AGENTS.md#architecture">架構</a>開始。</span><span class="en">My bot is only for my friends, but the code is open, under the MIT licence. With Docker on a computer that stays on, it takes <a href="https://github.com/waweiwoowu/boardless-bot#run-your-own">five steps</a> to run your own. To look deeper, start with the <a href="https://github.com/waweiwoowu/boardless-bot/blob/main/AGENTS.md#architecture">architecture</a>.</span></p>
+</section>
+</main>
+
+<footer>
+  <p class="small"><span class="zh">《阿瓦隆》由 Don Eskridge 設計，Indie Boards &amp; Cards 出版。這裡和他們沒有關係。</span><span class="en"><i>The Resistance: Avalon</i> was designed by Don Eskridge and is published by Indie Boards &amp; Cards, who have no part in this.</span></p>
+</footer>
+
+</body>
+</html>

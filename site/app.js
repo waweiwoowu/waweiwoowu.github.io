@@ -9,8 +9,11 @@ const keep = (key, value) => { try { localStorage.setItem(key, value); } catch {
 const speak = (language) => { root.lang = language === 'en' ? 'en' : 'zh-Hant-TW'; };
 const light = (theme) => { root.dataset.theme = theme; document.getElementById('night')?.setAttribute('aria-pressed', theme === 'night'); };
 
-// ?lang=en is for a link to the English page. Without it, Chinese comes first.
-speak(new URLSearchParams(location.search).get('lang') ?? read('language'));
+// ?lang=en is for a link to the English page. Without it, Chinese comes first. Who came by such a link and hasn't chosen
+// yet gets the same language on the next page too.
+const linked = new URLSearchParams(location.search).get('lang');
+speak(linked ?? read('language'));
+if (linked && !read('language')) keep('language', root.lang === 'en' ? 'en' : 'zh');
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const system = () => (dark.matches ? 'night' : 'day');
 light(read('theme') ?? system());
@@ -28,6 +31,9 @@ document.addEventListener('DOMContentLoaded', () => {
     keep('theme', theme);
   });
   light(root.dataset.theme);
+
+  // The rest is for the page with the cards. The page of a single project has none of it.
+  if (!document.querySelector('.cards')) return;
 
   for (const card of document.querySelectorAll('.card')) {
     const [button, front, back] = ['.turn', '.front', '.back'].map((part) => card.querySelector(part));
@@ -50,11 +56,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const round = document.getElementById('round');
   let game;
   const play = (work) => game.then(work, () => { document.getElementById('no-round').hidden = false; });
-  document.getElementById('play').addEventListener('click', () => {
+  const openRound = () => {
     round.showModal();
     game ??= import('./round.js');
     play(({open}) => open());
-  });
+  };
+  document.getElementById('play').addEventListener('click', openRound);
+  // A link to #round, as on Boardless's own page, opens it at once. Loading the page again then doesn't.
+  if (location.hash === '#round') {
+    history.replaceState(null, '', location.pathname + location.search);
+    openRound();
+  }
   document.getElementById('start').addEventListener('click', () => play(({start}) => start()));
   document.getElementById('close').addEventListener('click', () => round.close());
 
