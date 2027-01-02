@@ -9,7 +9,7 @@ branch, commit message and pull request. What is where: [`README.md`](README.md#
 ```
 node scripts/serve.mjs       # the page, on http://127.0.0.1:4173/
 node check.mjs --pictures    # every check, and pictures of the page in screenshots/
-node scripts/draw.mjs        # draws the pictures on the cards again
+node scripts/draw.mjs        # draws the pictures again: on the cards, and above a shared link
 node scripts/activity.mjs    # fetches the GitHub year again
 node scripts/boardless.mjs   # makes site/avalon.js again, from the release of Boardless that it names
 ```
@@ -44,7 +44,13 @@ notice their names. After a change that people see, look at the pictures yoursel
 - The check sees only Chrome or Edge, and many visitors have an iPhone. Safari breaks Chinese lines elsewhere, for one. A
   change of the styles needs a look there too.
 - Without scripts, both sides stand one below the other. Styles that need the script start with `.js`.
-- The pictures come from `draw.mjs`. Change them there and not in the `.svg` files.
+- The pictures come from `draw.mjs`. Change them there and not in the files.
+
+**The picture above a shared link**
+
+- Apps keep it under its address. A new picture needs a new file name, or people go on seeing the old one.
+- Nobody says how LINE cuts it. What matters stands in the middle square, and can be read at 300 px.
+- It takes the fonts of the PC that draws it. Commit it only when the drawing has changed.
 
 **The round of Avalon**
 

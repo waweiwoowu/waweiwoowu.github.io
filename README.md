@@ -41,7 +41,7 @@ also puts pictures of the page in `screenshots/`.
 | [`site/`](site) | All that is published. Every text is in [`index.html`](site/index.html), in both languages, except the game's |
 | [`site/table.js`](site/table.js), [`site/round.js`](site/round.js) | The round of Avalon: what the visitor sees of it, and how that gets on the page |
 | [`scripts/boardless.mjs`](scripts/boardless.mjs) | Makes `site/avalon.js` from a release of Boardless: the rules, the screens and the computer players |
-| [`scripts/draw.mjs`](scripts/draw.mjs) | Draws the pictures on the cards |
+| [`scripts/draw.mjs`](scripts/draw.mjs) | Draws the pictures on the cards, and the one that LINE and others show above a link to the page |
 | [`scripts/activity.mjs`](scripts/activity.mjs) | Fetches the GitHub year: a number for each day, and nothing else |
 | [`check.mjs`](check.mjs) | The check. In [`scripts/play.mjs`](scripts/play.mjs) is its visitor who plays Avalon |
 | [`.github/workflows/site.yml`](.github/workflows/site.yml) | Checks every pull request, and publishes `site/` after every merge and once a day |

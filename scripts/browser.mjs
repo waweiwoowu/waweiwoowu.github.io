@@ -107,10 +107,10 @@ export async function startBrowser() {
         }
       },
       hover: (x, y) => tell('Input.dispatchMouseEvent', {type: 'mouseMoved', x, y}),
-      /** A picture of the whole page into a file, or of a part that is on the screen, to compare it. */
+      /** A picture of the whole page into a file (.png or .jpg), or of a part that is on the screen, to compare it. */
       async picture(path, part = undefined) {
         const clip = part ?? {x: 0, y: 0, width, height: await run(() => document.documentElement.scrollHeight)};
-        const {data} = await tell('Page.captureScreenshot', {format: 'png', captureBeyondViewport: !part, clip: {...clip, scale: 1}});
+        const {data} = await tell('Page.captureScreenshot', {...(path?.endsWith('.jpg') ? {format: 'jpeg', quality: 90} : {format: 'png'}), captureBeyondViewport: !part, clip: {...clip, scale: 1}});
         if (path) writeFileSync(path, Buffer.from(data, 'base64'));
         return data;
       },
