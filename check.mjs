@@ -1,7 +1,7 @@
 // The one command that proves the site: node check.mjs
 //
-// It opens the page in the Chrome or Edge of this PC and uses it as people do, with a mouse, a finger and a keyboard, and
-// plays whole rounds of Avalon. It also tries every link, and looks for names that must not be in this repo. With
+// It opens the page in the Chrome or Edge of this PC and uses it as people do, with a mouse, a finger and a keyboard. It
+// plays whole rounds of Avalon, and draws every station. It also tries every link, and looks for names that must not be in this repo. With
 // --pictures it also takes pictures of the page, into screenshots/.
 import {execFile} from 'node:child_process';
 import {existsSync, mkdirSync, readFileSync} from 'node:fs';
@@ -9,6 +9,7 @@ import {promisify} from 'node:util';
 import {startBrowser} from './scripts/browser.mjs';
 import {dealing, play} from './scripts/play.mjs';
 import {serve} from './scripts/serve.mjs';
+import {LINES, pages} from './site/station.js';
 import {newTable, screen} from './site/table.js';
 
 process.chdir(import.meta.dirname);
@@ -22,6 +23,7 @@ const WIDE = 'Verdana, "DejaVu Sans"';
 
 const ask = async (program, ...words) => (await promisify(execFile)(program, words, {encoding: 'utf8', maxBuffer: 1 << 26})).stdout;
 if (!existsSync('site/activity.json')) await import('./scripts/activity.mjs');
+if (!existsSync('site/stations.json')) await import('./scripts/adventopia.mjs');
 const [browser, server, listed] = await Promise.all([startBrowser(), serve(), ask('git', 'ls-files', '-co', '--exclude-standard')]);
 const files = listed.split('\n').filter((file) => file && existsSync(file)).map((file) => [file, readFileSync(file, 'utf8')]);
 
@@ -109,12 +111,15 @@ const checks = {
     for (const [file, text] of files) if (/\.(html|md)$/.test(file)) for (const [url] of text.matchAll(/https?:\/\/[^\s"'<>)\]`]+/g)) found.set(url.replace(/[.,]$/, ''), file);
     // This repo and its site are there as soon as anybody can read this. Before that, they aren't.
     const urls = [...found.keys()].filter((url) => !/^https:\/\/(waweiwoowu\.github\.io|github\.com\/waweiwoowu\/waweiwoowu\.github\.io)|^http:\/\/(127|localhost)/.test(url));
+    // 429 is a site that is asked too much at the moment, often by others on GitHub's machines. That's no dead link.
+    const busy = [];
     await Promise.all(urls.map(async (url) => {
       let answer;
-      for (let i = 0; i < 3 && !answer?.ok; i++) answer = await fetch(url, {signal: AbortSignal.timeout(12_000)}).catch((error) => ({status: error.cause?.code ?? error.name}));
-      if (!answer.ok) problem(`${found.get(url)}: ${url} answers ${answer.status}`);
+      for (let i = 0; i < 3 && !answer?.ok && answer?.status !== 429; i++) answer = await fetch(url, {signal: AbortSignal.timeout(12_000)}).catch((error) => ({status: error.cause?.code ?? error.name}));
+      if (answer.status === 429) busy.push(new URL(url).host);
+      else if (!answer.ok) problem(`${found.get(url)}: ${url} answers ${answer.status}`);
     }));
-    return `${urls.length} addresses`;
+    return `${urls.length} addresses${busy.length ? `, but ${busy.join(' and ')} had no time to answer` : ''}`;
   },
 
   async 'the picture above a shared link'(problem) {
@@ -290,7 +295,7 @@ const checks = {
         if (!back.height || back.top < front.bottom) wrong.push(`${card.id}: its back can't be read`);
       }
       if (document.documentElement.scrollWidth > innerWidth) wrong.push('the page is too wide');
-      for (const one of document.querySelectorAll('.play, #round')) if (one.checkVisibility()) wrong.push(`what needs scripts is there: ${one.id}`);
+      for (const one of document.querySelectorAll('.play, dialog')) if (one.checkVisibility()) wrong.push(`what needs scripts is there: ${one.id}`);
       return wrong;
     });
     wrong.forEach(problem);
@@ -319,7 +324,126 @@ const checks = {
     return `${rounds.length} rounds, ${played.reduce((sum, end) => sum + (end?.presses ?? 0), 0)} presses, by mouse, finger and keyboard`;
   },
 
-  async 'a game that doesn\'t load says so'(problem) {
+  async 'every station, drawn by chance'(problem) {
+    const {stations, places} = JSON.parse(readFileSync('site/stations.json', 'utf8'));
+    for (const {name, walks} of stations) {
+      const all = walks.map(([place, minutes]) => ({...places[place], minutes}));
+      for (let i = 0; i < 20; i++) {
+        const shown = pages(all);
+        if (shown.flat().length !== all.length || new Set(shown.flat()).size !== all.length) problem(`${name}: its pages don't have each place once`);
+        if (shown.some((page) => page.length > 3 || page.some((one, k) => k && one.minutes < page[k - 1].minutes))) problem(`${name}: a page has more than three places, or not the nearest first`);
+        if (new Set(shown[0].map(({kind}) => kind)).size < Math.min(3, new Set(all.map(({kind}) => kind)).size)) problem(`${name}: its first places are of one kind, though there are others`);
+      }
+    }
+
+    const look = () => {
+      const window = document.getElementById('station');
+      const [chat, sign, near, options] = ['.chat', '.sign', '.places', '.options'].map((part) => window.querySelector(part));
+      const box = (one) => one.getBoundingClientRect();
+      const seen = (one) => one.checkVisibility();
+      const wrong = [];
+      for (const one of window.querySelectorAll('.head, .chat, .sign, .sign *, .bubble, .bubble a, .options *')) if (one.scrollWidth > one.clientWidth + 1 && one.clientWidth) wrong.push(`"${one.textContent.trim().slice(0, 30)}" is cut off`);
+      if (box(sign).height < 80 || box(sign).top < box(chat).top || box(sign).bottom > box(near).top) wrong.push('the sign is not all there');
+      const buttons = [...options.querySelectorAll('button, a')].filter(seen);
+      for (const one of buttons) if (box(one).height < 44 || box(one).top < box(chat).top || box(one).bottom > innerHeight) wrong.push(`the button "${one.textContent.trim()}" is not all on the screen, or too small`);
+      // Whoever scrolls down can read all of it.
+      chat.scrollTop = chat.scrollHeight;
+      if (box(near).bottom > (box(options).left > box(near).left ? innerHeight : box(options).top) + 1) wrong.push('the buttons cover the last line');
+      chat.scrollTop = 0;
+      const text = (one) => [...one.childNodes].filter((part) => part.nodeType === 3 || seen(part)).map((part) => part.textContent).join('');
+      return {
+        wrong,
+        name: text(sign.querySelector('h3')),
+        lines: [...sign.querySelectorAll('.line')].map(text),
+        places: [...near.querySelectorAll('li a')].map((link) => ({name: text(link.querySelector('b')), walk: text(link.querySelector('small')), link: link.href})),
+        food: options.querySelector('a:not([hidden])').href,
+        others: seen(window.querySelector('#others')),
+        focus: document.activeElement.id || document.activeElement.className,
+      };
+    };
+    const byChance = '(() => { let last = 7; Math.random = () => (last = (last * 48271) % 2147483647) / 2147483647; })()';
+    const visits = [
+      {name: 'by mouse', size: PC, language: 'zh'},
+      {name: 'by finger', size: {...PHONE, dark: true}, language: 'en'},
+      {name: '320 px, wide font', size: {...PHONE, width: 320, height: 568}, language: 'zh', font: WIDE},
+      {name: '320 px in English, wide font', size: {...PHONE, width: 320, height: 568}, language: 'en', font: WIDE},
+      {name: 'a phone on its side', size: {...PHONE, width: 740, height: 360}, language: 'en'},
+      {name: 'by keyboard', size: {...PC, dark: true}, language: 'zh', keys: true},
+    ];
+    await Promise.all(visits.map(async ({name, size, language, font, keys}) => {
+      const report = (text) => problem(`${name}: ${text}`);
+      const page = await visit(report, {...size, calm: true, before: byChance}, `?lang=${language}`);
+      if (font) await page.run((font) => { document.body.style.fontFamily = font; }, font);
+      const press = async (where) => {
+        if (keys) {
+          for (let i = 0; !await page.run((where) => document.activeElement === document.querySelector(where), where); i++) {
+            if (i > 20) throw new Error(`Tab doesn't reach ${where}`);
+            await page.press('Tab');
+          }
+          return page.press('Enter');
+        }
+        const at = await page.run((where) => {
+          const one = document.querySelector(where);
+          if (where === '#draw') one.scrollIntoView({block: 'center'});
+          const {left, top, width, height} = one.getBoundingClientRect();
+          return {x: left + width / 2, y: top + height / 2};
+        }, where);
+        return page.hit(at.x, at.y);
+      };
+      const see = async () => {
+        const seen = await page.run(look);
+        const station = stations.find((one) => seen.name === (language === 'zh' ? one.name : one.english));
+        if (!station) throw new Error(`there is no station "${seen.name}"`);
+        seen.wrong.forEach((text) => report(`${text}, at ${station.name}`));
+        const lines = station.codes.map((code) => code + LINES[code.replace(/\d.*/, '')][language === 'zh' ? 0 : 1]);
+        if (seen.lines.join() !== lines.join()) report(`${station.name} is on ${seen.lines}, and not on ${lines}`);
+        for (const one of seen.places) {
+          const found = station.walks.find(([place, minutes]) => {
+            const {name, english, town} = places[place];
+            return one.name.replace('🌙 ', '') === (language === 'zh' || name === english ? name : `${english} ${name}`) && one.walk === (language === 'zh' ? `走路約 ${minutes} 分鐘` : `${minutes} min walk`)
+              && new URL(one.link).searchParams.get('query') === `${name} ${town}`;
+          });
+          if (!found || !one.link.startsWith('https://www.google.com/maps/search/?api=1&')) report(`${station.name} shows ${JSON.stringify(one)}`);
+          one.place = found?.[0];
+        }
+        if (!new URL(seen.food).searchParams.get('query').includes(station.name)) report(`the food isn't near ${station.name}: ${seen.food}`);
+        const {ratio, text} = await page.run(faintest, '#station');
+        if (ratio < 4.5) report(`"${text}" has a contrast of only ${ratio.toFixed(2)}, at ${station.name}`);
+        return {...seen, station};
+      };
+      await press('#draw');
+      await page.run(() => new Promise((resolve) => { const look = () => (document.querySelector('#station .sign').hidden ? setTimeout(look, 20) : resolve()); look(); }));
+      const drawn = [];
+      // By keyboard only a few: there, a press takes a walk with Tab.
+      for (let i = 0; i < (keys ? 6 : stations.length); i++) {
+        if (i) await press('#again');
+        if (i && keys && await page.run(() => document.activeElement.id) !== 'again') report('the keyboard lost its place');
+        const first = await see();
+        drawn.push(first.station);
+        if (first.others !== first.station.walks.length > 3) report(`${first.station.name}: the button for other places is ${first.others ? '' : 'not '}there`);
+        if (!first.others || (i % 8 && size !== PC)) continue;
+        const met = first.places.map(({place}) => place);
+        while (met.length < first.station.walks.length) {
+          await press('#others');
+          const more = await see();
+          if (more.station !== first.station || !more.places.length || more.places.some(({place}) => met.includes(place))) { report(`${first.station.name}: other places are not others`); break; }
+          met.push(...more.places.map(({place}) => place));
+        }
+        await press('#others');
+        if ((await see()).places.map(({place}) => place).join() !== first.places.map(({place}) => place).join()) report(`${first.station.name}: after the last places, the first ones don't come back`);
+      }
+      if (new Set(drawn).size !== drawn.length) report('a station came again before all were there');
+      if (keys) return page.leave();
+      await press('#station .close');
+      if (await page.run(() => document.getElementById('station').open)) report('the window doesn\'t close');
+      await press('#draw');
+      if ((await see()).station === drawn.at(-1)) report('the same station comes twice in a row');
+      page.leave();
+    }));
+    return `${stations.length} of them with ${places.length} places, by mouse, finger and keyboard`;
+  },
+
+  async 'what doesn\'t load says so'(problem) {
     const own = await serve();
     const page = await browser.newPage({...PC, calm: true});
     await page.open(own.url);
@@ -332,7 +456,14 @@ const checks = {
       return {text: document.querySelector('#round .chat').innerText.trim(), inside: top >= window.top && bottom <= window.bottom};
     });
     if (!seen.text.startsWith('遊戲沒載入成功') || !seen.inside) problem(`without the game, the window says "${seen.text}"`);
-    return 'nothing else is in the window then';
+    const station = await page.run(async () => {
+      document.getElementById('round').close();
+      document.getElementById('draw').click();
+      for (let i = 0; i < 50 && document.getElementById('no-station').hidden; i++) await new Promise((resolve) => { setTimeout(resolve, 100); });
+      return document.querySelector('#station .chat').innerText.trim();
+    });
+    if (!station.startsWith('車站沒載入成功') || station.includes('\n')) problem(`without the stations, the window says "${station}"`);
+    return 'the game and the stations, and nothing else is in the window then';
   },
 
   async 'what Avalon says, and who wins'(problem) {
@@ -395,7 +526,7 @@ async function turnByHand(problem, size) {
   return `${cards.length} cards, there and back`;
 }
 
-/** Of both sides of the page, and of a round of Avalon at its first question. */
+/** Of both sides of the page, of a round of Avalon at its first question, and of a drawn station. */
 async function takePictures(problem) {
   mkdirSync('screenshots', {recursive: true});
   await Promise.all([['pc', PC], ['phone', PHONE]].flatMap(([name, size]) => [['zh', false, false], ['en', true, true]].map(async ([language, dark, turned]) => {
@@ -406,6 +537,13 @@ async function takePictures(problem) {
     await play(round, {by: size.touch ? 'taps' : 'clicks', good: true, language, report: problem, faintest, first: async () => {
       await round.picture(`screenshots/${name}-${language}-${dark ? 'night' : 'day'}-avalon.png`, {x: 0, y: await round.run(() => scrollY), width: size.width, height: size.height});
     }});
+    const trip = await visit(problem, {...size, calm: true, dark}, `?lang=${language}`);
+    await trip.run(() => new Promise((resolve) => {
+      document.getElementById('draw').click();
+      const look = () => (document.querySelector('#station .sign').hidden ? setTimeout(look, 20) : resolve());
+      look();
+    }));
+    await trip.picture(`screenshots/${name}-${language}-${dark ? 'night' : 'day'}-station.png`, {x: 0, y: await trip.run(() => scrollY), width: size.width, height: size.height});
   })));
   return 'in screenshots/';
 }

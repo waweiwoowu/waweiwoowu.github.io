@@ -11,6 +11,7 @@ node scripts/serve.mjs       # the page, on http://127.0.0.1:4173/
 node check.mjs --pictures    # every check, and pictures of the page in screenshots/
 node scripts/draw.mjs        # draws the pictures again: on the cards, and above a shared link
 node scripts/activity.mjs    # fetches the GitHub year again
+node scripts/adventopia.mjs  # fetches the stations again, as they are on Adventopia's main branch
 node scripts/boardless.mjs   # makes site/avalon.js again, from the release of Boardless that it names
 ```
 
@@ -34,6 +35,7 @@ notice their names. After a change that people see, look at the pictures yoursel
 
 - Every text in `index.html` stands there twice, `.zh` and right after it `.en`. The script only sets the language of the
   page, and the styles show one of the two. The game's own texts are pairs in `table.js`, and the rest comes from Boardless.
+  The names of stations and places come from Adventopia.
 - What a card claims comes from that project's own docs or from a test. Look there before you change it.
 
 **Cards**
@@ -49,7 +51,8 @@ notice their names. After a change that people see, look at the pictures yoursel
 **The picture above a shared link**
 
 - Apps keep it under its address. A new picture needs a new file name, or people go on seeing the old one.
-- Nobody says how LINE cuts it. What matters stands in the middle square, and can be read at 300 px.
+- Telegram shows all of it, and LINE cuts a little off the sides. Others may cut out a square, so what matters stands in
+  the middle one, and can be read at 300 px.
 - It takes the fonts of the PC that draws it. Commit it only when the drawing has changed.
 
 **The round of Avalon**
@@ -62,6 +65,15 @@ notice their names. After a change that people see, look at the pictures yoursel
   when a computer player moves in the middle of it.
 - The window's `close` event can come after it is open again. Ask `round.open` instead.
 - Older iPhones can't even read a script with a lookbehind in a pattern, such as `(?<=`, and the game wouldn't load.
+
+**The drawn station**
+
+- `site/stations.json` isn't in git. GitHub fetches it for each publishing, so a place that closes in Adventopia goes here
+  too. What is wrong in it gets put right there.
+- If Adventopia changes the form of its data, or opens a line that `station.js` doesn't know, `adventopia.mjs` stops. Then
+  nothing gets published, also no new numbers, until it's put right here.
+- Nobody checked the opening hours, and the window says so. It also names whose data it is, as the licence asks.
+- Only stations. A hike needs the weather and the daylight of the moment, and the page can't ask for them.
 
 **The GitHub year**
 

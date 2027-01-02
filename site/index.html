@@ -41,7 +41,7 @@
     </svg>
   </h1>
   <p class="me"><span class="zh">我替自己和朋友寫程式：桌遊夜、出遊日，還有 K-pop。</span><span class="en">I write software for my friends and me: for game nights, days out, and K-pop.</span></p>
-  <p class="hint"><span class="zh">這裡有五張牌。點一下翻面，看我為什麼做、難在哪。第一張現在就能玩。</span><span class="en">Here are five cards. Flip one to see why I made it, and what was hard. The first one you can play right here.</span></p>
+  <p class="hint"><span class="zh">這裡有五張牌。點一下翻面，看我為什麼做、難在哪。前兩張現在就能用：玩一局阿瓦隆，或抽一個地方出門。</span><span class="en">Here are five cards. Flip one to see why I made it, and what was hard. Two of them work right here: play a round of Avalon, or draw a place to go.</span></p>
 </header>
 
 <main>
@@ -77,6 +77,7 @@
 </li>
 
 <li class="card green" id="adventopia">
+  <button type="button" class="play" id="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" stroke="none" d="M6 2.5h12A3.5 3.5 0 0 1 21.5 6v12a3.5 3.5 0 0 1-3.5 3.5H6A3.5 3.5 0 0 1 2.5 18V6A3.5 3.5 0 0 1 6 2.5zM8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM16 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span class="zh">抽一站</span><span class="en">Draw</span><span class="unseen"><span class="zh">捷運站</span><span class="en"> a metro station</span></span></button>
   <button type="button" class="turn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3.5 3.5 7.5l4 4M3.5 7.5H15a5.75 5.75 0 0 1 0 11.5H8"/></svg><span class="zh">翻面</span><span class="en">Flip</span><span class="unseen"> Adventopia</span></button>
   <div class="sides">
     <div class="front">
@@ -228,6 +229,27 @@
     <div class="bubble message" hidden><p class="asks" role="status" tabindex="-1" autofocus></p><div class="text"></div><p class="foot"></p></div>
     <p class="bubble" id="no-round" role="alert" hidden><span class="zh">遊戲沒載入成功。請重新整理網頁再試一次。</span><span class="en">The game didn’t load. Please reload the page and try again.</span></p>
     <div class="options"><div><button type="button" class="go" id="start" autofocus><span class="zh">▶️ 開始</span><span class="en">▶️ Start</span></button></div></div>
+  </div>
+</dialog>
+
+<dialog class="round green" id="station" aria-labelledby="station-name">
+  <div class="head">
+    <h2 id="station-name"><span class="zh">抽一站</span><span class="en">Draw a station</span></h2>
+    <p><span class="zh">大台北的捷運站，和走路就到的地方</span><span class="en">A metro station around Taipei, and what is near it</span></p>
+    <button type="button" class="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="unseen"><span class="zh">關閉</span><span class="en">Close</span></span></button>
+  </div>
+  <div class="chat">
+    <div class="sign" role="status" tabindex="-1" hidden></div>
+    <div class="bubble places" hidden>
+      <ul></ul>
+      <p class="small"><span class="zh">營業時間沒有查，出發前請看 Google 地圖。</span><span class="en">Opening hours aren’t checked: look at Google Maps before you go.</span></p>
+      <p class="small"><span class="zh">景點來自 <a href="https://github.com/waweiwoowu/adventopia/blob/main/docs/data.md#sources-and-licences">Adventopia</a>（<span class="made"></span>，ODbL 授權），用 <a href="https://www.openstreetmap.org/copyright">©&nbsp;OpenStreetMap 貢獻者</a>和交通部觀光署的開放資料做成。</span><span class="en">The places are from <a href="https://github.com/waweiwoowu/adventopia/blob/main/docs/data.md#sources-and-licences">Adventopia</a> (<span class="made"></span>, under the ODbL), made from the map of the <a href="https://www.openstreetmap.org/copyright">©&nbsp;OpenStreetMap contributors</a> and open data of Taiwan’s Tourism Administration.</span></p>
+    </div>
+    <p class="bubble" id="no-station" role="alert" hidden><span class="zh">車站沒載入成功。請重新整理網頁再試一次。</span><span class="en">The stations didn’t load. Please reload the page and try again.</span></p>
+    <div class="options" hidden>
+      <div><button type="button" class="go" id="again"><span class="zh">🎲 再抽一站</span><span class="en">🎲 Another station</span></button></div>
+      <div><button type="button" id="others"><span class="zh">🔄 換別的景點</span><span class="en">🔄 Other places</span></button><span class="food"></span></div>
+    </div>
   </div>
 </dialog>
 
