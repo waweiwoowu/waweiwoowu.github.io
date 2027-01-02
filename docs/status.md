@@ -5,8 +5,11 @@ can play a round of Avalon, and draw a metro station with what is near it. Board
 their own, about how they are made and tested. LINE, Telegram and others show a picture above a link to the site. GitHub
 publishes it after every merge, and once a day with new numbers and the newest stations.
 
-**Next,** if the owner wants it:
+**Next:** nothing is planned.
 
-- **Werewolf on the page too,** the way Avalon is there now.
+**Not now:**
 
-**Not now:** articles, search, more themes, a domain of its own.
+- Werewolf on the page, the way Avalon is there. Avalon's computer players decide by rules. In Boardless, Werewolf's need
+  an LLM, which the page can't ask: without one they say nothing and vote at random. They need rules of their own there
+  first.
+- Articles, search, more themes, a domain of its own.
