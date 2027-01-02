@@ -5,7 +5,7 @@ import {extname, join, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const site = fileURLToPath(new URL('../site', import.meta.url));
-const types = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml'};
+const types = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg'};
 
 /** Starts the server, on a free port unless one is given. */
 export function serve(port = 0) {

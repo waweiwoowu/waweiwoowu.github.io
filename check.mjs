@@ -117,6 +117,29 @@ const checks = {
     return `${urls.length} addresses`;
   },
 
+  async 'the picture above a shared link'(problem) {
+    const page = await visit(problem, PC);
+    const {wrong, width, height, size} = await page.run(async () => {
+      const says = (name) => document.querySelector(`meta[property="og:${name}"]`)?.content ?? '';
+      const wrong = ['title', 'description', 'image'].filter((name) => !says(name)).map((name) => `the page has no og:${name}`);
+      // Apps want the whole address. Here the picture comes from the server of this check.
+      const home = document.querySelector('link[rel="canonical"]').href;
+      if (!says('image').startsWith(home)) return {wrong: [...wrong, `og:image is "${says('image')}", and not an address on ${home}`]};
+      const answer = await fetch(says('image').slice(home.length));
+      if (!answer.ok) return {wrong: [...wrong, `${says('image')} answers ${answer.status}`]};
+      const file = await answer.blob();
+      const {width, height} = await createImageBitmap(file);
+      if (!/^image\/(jpeg|png)$/.test(file.type)) wrong.push(`it is ${file.type}, which not every app shows`);
+      if (`${width}` !== says('image:width') || `${height}` !== says('image:height')) wrong.push(`it is ${width} x ${height}, and the page says ${says('image:width')} x ${says('image:height')}`);
+      return {wrong, width, height, size: file.size};
+    });
+    wrong.forEach(problem);
+    // WhatsApp's own docs say 600 kB. People who tried it say 300.
+    if (size > 300_000) problem(`it has ${size} bytes, and WhatsApp leaves out big ones`);
+    page.leave();
+    return `${width} x ${height}, ${Math.round(size / 1000)} kB`;
+  },
+
   async 'no other repo, and no e-mail address'(problem) {
     const [repos, messages, branches, people] = await Promise.all([ask('gh', 'repo', 'list', 'waweiwoowu', '--limit', '500', '--json', 'name,visibility'), ask('git', 'log', '--all', '--format=%B'), ask('git', 'for-each-ref', '--format=%(refname)'), ask('git', 'log', '--all', '--format=%ae%n%ce')]);
     const others = JSON.parse(repos).filter(({name}) => !NAMED.includes(name));

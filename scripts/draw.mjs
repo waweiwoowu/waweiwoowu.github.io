@@ -1,8 +1,11 @@
-// Draws the five pictures in front of the cards, into site/pictures. After a change here: node scripts/draw.mjs
+// Draws the five pictures in front of the cards, and the one that LINE and others show above a link to the page, into
+// site/pictures. After a change here: node scripts/draw.mjs
 //
 // The card covers the lowest third with its title, puts a number and a label in the upper corners, and cuts a little off
 // the sides when it is narrow. So what matters stands in the middle, between y = 90 and y = 690.
-import {mkdirSync, writeFileSync} from 'node:fs';
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {startBrowser} from './browser.mjs';
 
 const W = 600;
 const H = 960;
@@ -142,10 +145,41 @@ function hanabi() {
   };
 }
 
+/**
+ * The picture above a link to the page: the cards held like a hand, and the button to play. Some apps cut a square out of
+ * the middle, and a chat shows it about 300 px wide. So the name and the button stand in the middle, and they are big.
+ * `cards` are the pictures on the cards, as addresses.
+ */
+function shared(cards) {
+  const name = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8').match(/<svg class="name"[^]*?<\/svg>/)[0];
+  const hand = [['downloaders', -2], ['hanabi', 2], ['adventopia', -1], ['kpop-galaxy', 1], ['boardless', 0]];
+  return `<!doctype html><meta charset="utf-8"><style>
+body { position: relative; width: 1200px; height: 630px; margin: 0; overflow: hidden; background: radial-gradient(circle at 50% 70%, #33458f, #171c40 52%, #0b0d1a); color: #fff; }
+.name { position: absolute; left: 335px; top: 46px; width: 530px; fill: none; stroke: currentColor; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+.name .moon { display: none; }
+.name .sun { fill: #ffb61f; }
+.name .dot { fill: currentColor; stroke: none; }
+img { position: absolute; left: 430px; top: 158px; width: 340px; border-radius: 24px; box-shadow: 0 10px 40px #03040ccc; transform-origin: 50% 1200px; }
+p { position: absolute; left: 50%; bottom: 34px; display: flex; align-items: center; gap: 20px; margin: 0; padding: 0 44px 0 34px; border-radius: 60px; transform: translateX(-50%); background: #ffb61f; box-shadow: 0 8px 30px #03040ccc; color: #12152b; font: 700 54px/104px system-ui, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; white-space: nowrap; }
+p svg { width: 54px; fill: currentColor; }
+</style><body>${name}${hand.map(([card, place]) => `<img src="${cards[card]}" style="transform: rotate(${place * 10.5}deg)">`).join('')}
+<p><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>玩一局 Play</p>`;
+}
+
 const folder = new URL('../site/pictures/', import.meta.url);
+const cards = {};
 mkdirSync(folder, {recursive: true});
 for (const [name, {defs, body}] of Object.entries({boardless: boardless(), adventopia: adventopia(), 'kpop-galaxy': kpopGalaxy(), downloaders: downloaders(), hanabi: hanabi()})) {
   const text = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${defs}</defs>${body}</svg>\n`;
   writeFileSync(new URL(`${name}.svg`, folder), text);
+  cards[name] = `data:image/svg+xml;base64,${Buffer.from(text).toString('base64')}`;
   console.log(`${name}.svg  ${(text.length / 1024).toFixed(0)} kB`);
 }
+
+// No app shows an SVG above a link, so a browser makes a photo of this one.
+const browser = await startBrowser();
+const page = await browser.newPage({width: 1200, height: 630});
+await page.open(`data:text/html;base64,${Buffer.from(shared(cards)).toString('base64')}`);
+const photo = await page.picture(fileURLToPath(new URL('shared.jpg', folder)), {x: 0, y: 0, width: 1200, height: 630});
+await browser.close();
+console.log(`shared.jpg  ${(photo.length * 0.75 / 1024).toFixed(0)} kB`);
